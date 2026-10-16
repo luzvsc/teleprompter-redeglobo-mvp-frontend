@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { compareScriptToTranscript } from "./scriptComparison";
 import {
   Play,
   Pause,
@@ -85,6 +86,9 @@ export default function PrompterView() {
   const [textAlignment, setTextAlignment] = useState("center"); // 'center' | 'left'
   const [scriptContent, setScriptContent] = useState(DEFAULT_SCRIPT);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isComparisonOpen, setIsComparisonOpen] = useState(false);
+  const [transcript, setTranscript] = useState("");
+  const comparison = compareScriptToTranscript(scriptContent, transcript);
   const [tempScript, setTempScript] = useState(DEFAULT_SCRIPT);
   const [showControls, setShowControls] = useState(true);
 
@@ -184,7 +188,7 @@ export default function PrompterView() {
   useEffect(() => {
     const handleKeyDown = (e) => {
       // Ignora se estiver digitando no modal de edição
-      if (isEditModalOpen) return;
+      if (isEditModalOpen || isComparisonOpen) return;
 
       if (e.code === "Space") {
         e.preventDefault();
@@ -215,7 +219,7 @@ export default function PrompterView() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isEditModalOpen, toggleFullMirror, handleResetScroll]);
+  }, [isEditModalOpen, isComparisonOpen, toggleFullMirror, handleResetScroll]);
 
   // Classes do modo espelho (RF06: scale-x-[-1] scale-y-[-1])
   const getMirrorClasses = () => {
@@ -461,6 +465,17 @@ export default function PrompterView() {
               <FileText size={16} />
             </button>
 
+            {/* [RF12] Comparar transcrição com o roteiro */}
+            <button
+              onClick={() => setIsComparisonOpen(true)}
+              className="flex items-center gap-1.5 p-1.5 rounded-md text-xs border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+              title="Comparar transcrição com roteiro"
+              aria-label="Comparar transcrição com roteiro"
+            >
+              <FileText size={16} />
+              <span>Conferir Roteiro</span>
+            </button>
+
             {/* Tela Cheia */}
             <button
               onClick={toggleFullscreen}
@@ -650,6 +665,76 @@ export default function PrompterView() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* [RF12] COMPARAÇÃO DO ROTEIRO COM A TRANSCRIÇÃO            */}
+      {/* ======================================================== */}
+      {isComparisonOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="comparison-title"
+            className="w-full max-w-2xl bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl p-6 flex flex-col max-h-[85vh]"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+              <h2 id="comparison-title" className="text-lg font-bold text-white">
+                Comparar transcrição com roteiro
+              </h2>
+              <button
+                onClick={() => setIsComparisonOpen(false)}
+                className="text-zinc-400 hover:text-white text-sm"
+                aria-label="Fechar comparação"
+              >✕</button>
+            </div>
+
+            <p className="text-xs text-zinc-400 mt-3">
+              Cole ou digite a transcrição para comparar com o roteiro atualmente carregado.
+              A análise é feita localmente neste navegador.
+            </p>
+            <label htmlFor="transcript-input" className="sr-only">Texto transcrito</label>
+            <textarea
+              id="transcript-input"
+              value={transcript}
+              onChange={(event) => setTranscript(event.target.value)}
+              className="w-full flex-1 min-h-[220px] mt-4 p-4 bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-100 font-mono text-sm focus:outline-none focus:border-amber-400 resize-y"
+              placeholder="Cole aqui o texto transcrito..."
+            />
+
+            <div className="mt-4 rounded-lg border border-zinc-800 bg-zinc-950 p-4" aria-live="polite">
+              {comparison.score === null ? (
+                <p className="text-sm text-zinc-400">{comparison.message}</p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-sm text-zinc-300">Similaridade estimada</span>
+                    <strong className={`text-2xl ${comparison.status === "aligned" ? "text-emerald-400" : "text-amber-400"}`}>
+                      {comparison.score}%
+                    </strong>
+                  </div>
+                  <p className={`mt-1 text-sm ${comparison.status === "aligned" ? "text-emerald-300" : "text-amber-300"}`}>
+                    {comparison.message}
+                  </p>
+                  <p className="mt-2 text-xs text-zinc-500">
+                    Levenshtein (palavras): {comparison.levenshteinSimilarity}% · Jaccard: {comparison.jaccardSimilarity}% · limite provisório: 80%
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="flex justify-between mt-4 pt-3 border-t border-zinc-800">
+              <button
+                onClick={() => setTranscript("")}
+                className="text-xs text-zinc-400 hover:text-amber-400"
+              >Limpar transcrição</button>
+              <button
+                onClick={() => setIsComparisonOpen(false)}
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-zinc-300 hover:bg-zinc-800"
+              >Fechar</button>
+            </div>
+          </section>
         </div>
       )}
 

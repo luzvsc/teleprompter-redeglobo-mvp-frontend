@@ -12,6 +12,8 @@ import {
   Sliders,
   ExternalLink,
   Plus,
+  // [TASK CATÁLOGO] Ícone da nova aba de controle (mesmo pacote lucide-react).
+  LayoutGrid,
 } from 'lucide-react';
 
 export const Header = ({
@@ -87,6 +89,21 @@ export const Header = ({
         </div>
 
         <nav className="flex items-center gap-1 p-1 bg-[#181C26] rounded-2xl border border-[#282E3E] shadow-inner shrink-0">
+          {/* [TASK CATÁLOGO] Aba inicial de controle, por isso vem primeiro na barra. */}
+          <button
+            onClick={() => onNavigate('catalogo')}
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+              activeScreen === 'catalogo'
+                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
+                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+            }`}
+            title="Catálogo & Parâmetros — visão geral dos produtos"
+          >
+            <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+            {/* Texto oculto só em telas muito estreitas para não estourar a barra. */}
+            <span className="hidden sm:inline">Catálogo</span>
+          </button>
+
           <button
             onClick={() => onNavigate('teleprompter')}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
@@ -288,6 +305,29 @@ export const Header = ({
                     <Sliders className="w-3.5 h-3.5 text-[#94A3B8]" />
                     <span>5. Configurações de Estúdio</span>
                   </div>
+                </button>
+
+                {/* [TASK CATÁLOGO] Mesmo atalho do menu principal, versão dropdown.
+                    Fica fora da numeração 1–5 dos módulos do prompter porque é a
+                    aba de controle que abriga o catálogo de produtos. */}
+                <button
+                  onClick={() => {
+                    onNavigate('catalogo');
+                    setIsNavDropdownOpen(false);
+                  }}
+                  className={`flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs transition-colors ${
+                    activeScreen === 'catalogo'
+                      ? 'bg-[#1F2432] text-[#F8FAFC] font-semibold border border-[#EF4444]/40'
+                      : 'text-[#94A3B8] hover:bg-[#1F2432] hover:text-[#FFFFFF]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <LayoutGrid className="w-3.5 h-3.5 text-[#FACC15]" />
+                    <span>Catálogo &amp; Parâmetros</span>
+                  </div>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#FACC15]/20 text-[#FACC15] font-mono font-bold">
+                    PRODUTOS
+                  </span>
                 </button>
 
                 <div className="border-t border-[#282E3E] mt-1 pt-1">

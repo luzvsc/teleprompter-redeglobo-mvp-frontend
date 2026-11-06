@@ -5,8 +5,6 @@ import {
   Activity,
   Sliders,
   Tv,
-  // [TASK CATÁLOGO] Ícone da nova aba de controle (mesmo pacote lucide-react).
-  LayoutGrid,
   // [UX] Ícone do botão de atalhos restaurado.
   Keyboard,
   // Ícone do botão "Produtos" que veio da main na navbar.
@@ -40,21 +38,6 @@ export const Header = ({
         </div>
 
         <nav className="flex items-center gap-1 p-1 bg-[#181C26] rounded-2xl border border-[#282E3E] shadow-inner shrink-0">
-          {/* [TASK CATÁLOGO] Aba inicial de controle, por isso vem primeiro na barra. */}
-          <button
-            onClick={() => onNavigate('catalogo')}
-            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === 'catalogo'
-                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
-            }`}
-            title="Catálogo & Parâmetros — visão geral dos produtos"
-          >
-            <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-            {/* Texto oculto só em telas muito estreitas para não estourar a barra. */}
-            <span className="hidden sm:inline">Catálogo</span>
-          </button>
-
           <button
             onClick={() => onNavigate("teleprompter")}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${

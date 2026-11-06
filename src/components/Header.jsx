@@ -18,7 +18,6 @@ export const Header = ({
   onNavigate,
   onOpenSecondScreen,
   onOpenShortcuts,
-  scriptsCount = 0,
 }) => {
   return (
     <header className="sticky top-0 z-40 w-full bg-[#12151D]/95 backdrop-blur-xl border-b border-[#282E3E] shadow-2xl select-none px-3 sm:px-6">

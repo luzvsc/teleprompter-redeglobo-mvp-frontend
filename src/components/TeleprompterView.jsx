@@ -39,6 +39,36 @@ const DEFAULT_LINES = [
   "Se você fizer uma pausa ou improvisar, o algoritmo aguarda pacientemente a sua retomada natural.",
 ];
 
+// ==========================================
+// [FIX LAUDA] LEITURA DO ROTEIRO NO FORMATO NOVO
+// ==========================================
+// O modelo de roteiro passou a ser { _id, titulo, status, blocos: [{ retranca,
+// lauda }] }, com a lauda em HTML. Estas duas funções convertem esse HTML em
+// texto limpo para o prompter, sem depender de biblioteca externa.
+const decodeHtmlEntities = (value) =>
+  value
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'");
+
+const laudaToPlainText = (html) => {
+  if (!html) return "";
+  return decodeHtmlEntities(
+    String(html)
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|h[1-6]|li|tr|blockquote)>/gi, "\n")
+      .replace(/<li[^>]*>/gi, "\u2022 ")
+      .replace(/<[^>]+>/g, " ")
+  )
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+};
+
 export default function TeleprompterView({
   script = {},
   onEndPresentation,
@@ -57,7 +87,8 @@ export default function TeleprompterView({
   // ==========================================
   // SINCRONIZAÇÃO SOCKET.IO (EMISSOR / CONTROLE REMOTO)
   // ==========================================
-  const scriptId = script.id || "script-demo-123";
+  // [FIX LAUDA] O identificador do roteiro passou de `id` para `_id`.
+  const scriptId = script._id || script.id || "script-demo-123";
   const sessionId = "sessao-ao-vivo-1";
   const { isConnected: isSocketConnected, sendCommand } = useTeleprompterSync({
     scriptId,
@@ -118,9 +149,25 @@ export default function TeleprompterView({
   // ==========================================
   // PREPARAÇÃO DOS BLOCOS DO ROTEIRO
   // ==========================================
+  // [FIX LAUDA] Texto-fonte do roteiro. Prioriza o formato novo (blocos/lauda)
+  // e mantém o formato antigo (plainText/content) como retaguarda, para não
+  // quebrar roteiros salvos no localStorage antes da migração.
+  const sourceText = useMemo(() => {
+    const blocos = Array.isArray(script.blocos) ? script.blocos : [];
+    const fromBlocks = blocos
+      .map((bloco) => laudaToPlainText(bloco?.lauda))
+      .filter((text) => text.length > 0)
+      .join("\n\n");
+
+    if (fromBlocks.length > 0) return fromBlocks;
+    if (typeof script.plainText === "string") return script.plainText;
+    if (typeof script.content === "string") return script.content;
+    return "";
+  }, [script.blocos, script.plainText, script.content]);
+
   const blocks = useMemo(() => {
-    const rawLines = script.plainText
-      ? script.plainText.split(/\n+/).filter((line) => line.trim().length > 0)
+    const rawLines = sourceText
+      ? sourceText.split(/\n+/).filter((line) => line.trim().length > 0)
       : [];
 
     const lines = rawLines.length > 0
@@ -132,7 +179,7 @@ export default function TeleprompterView({
       text,
       words: text.split(/\s+/).filter(Boolean),
     }));
-  }, [script.plainText]);
+  }, [sourceText]);
 
   const scrollToActiveBlock = useCallback((blockIndex, smooth = true) => {
     if (!viewportRef.current) return;
@@ -499,7 +546,7 @@ export default function TeleprompterView({
             </div>
 
             <h1 className="text-lg sm:text-xl font-bold text-[#F8FAFC] tracking-tight truncate max-w-md sm:max-w-xl">
-              {script.title || "Apresentação de Abertura"}
+              {script.titulo || script.title || "Apresentação de Abertura"}
             </h1>
           </div>
         </div>

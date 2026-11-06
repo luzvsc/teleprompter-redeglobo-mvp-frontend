@@ -2,7 +2,6 @@ import {
   User,
   Radio,
   FileEdit,
-  Files,
   Activity,
   Sliders,
   Tv,
@@ -10,7 +9,9 @@ import {
   LayoutGrid,
   // [UX] Ícone do botão de atalhos restaurado.
   Keyboard,
-} from 'lucide-react';
+  // Ícone do botão "Produtos" que veio da main na navbar.
+  Layers,
+} from "lucide-react";
 
 export const Header = ({
   activeScreen,
@@ -24,7 +25,7 @@ export const Header = ({
       <div className="max-w-7xl mx-auto flex items-center justify-between h-[60px] gap-2 sm:gap-4">
         <div className="flex items-center gap-2.5 shrink-0">
           <button
-            onClick={() => onNavigate('teleprompter')}
+            onClick={() => onNavigate("teleprompter")}
             className="flex items-center gap-2 group text-left focus:outline-none"
           >
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1F2432] to-[#151821] border border-[#2D3546] flex items-center justify-center shadow-inner group-hover:border-[#EF4444]/60 transition-colors">
@@ -56,41 +57,38 @@ export const Header = ({
           </button>
 
           <button
-            onClick={() => onNavigate('teleprompter')}
+            onClick={() => onNavigate("teleprompter")}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === 'teleprompter'
-                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+              activeScreen === "teleprompter"
+                ? "bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]"
+                : "text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]"
             }`}
           >
             <Radio className="w-3.5 h-3.5 shrink-0" />
             <span>Teleprompter</span>
-            {activeScreen === 'teleprompter' && (
+            {activeScreen === "teleprompter" && (
               <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] animate-pulse"></span>
             )}
           </button>
 
           <button
-            onClick={() => onNavigate('scripts')}
+            onClick={() => onNavigate("scripts")}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === 'scripts'
-                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+              activeScreen === "scripts"
+                ? "bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]"
+                : "text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]"
             }`}
           >
-            <Files className="w-3.5 h-3.5 shrink-0" />
-            <span>Roteiros</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#0C0E14] text-[#94A3B8] font-mono">
-              {scriptsCount}
-            </span>
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <span>Produtos</span>
           </button>
 
           <button
-            onClick={() => onNavigate('editor')}
+            onClick={() => onNavigate("editor")}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === 'editor'
-                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+              activeScreen === "editor"
+                ? "bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]"
+                : "text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]"
             }`}
           >
             <FileEdit className="w-3.5 h-3.5 shrink-0" />
@@ -98,11 +96,11 @@ export const Header = ({
           </button>
 
           <button
-            onClick={() => onNavigate('monitoring')}
+            onClick={() => onNavigate("monitoring")}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === 'monitoring'
-                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+              activeScreen === "monitoring"
+                ? "bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]"
+                : "text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]"
             }`}
           >
             <Activity className="w-3.5 h-3.5 shrink-0" />
@@ -110,11 +108,11 @@ export const Header = ({
           </button>
 
           <button
-            onClick={() => onNavigate('settings')}
+            onClick={() => onNavigate("settings")}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === 'settings'
-                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+              activeScreen === "settings"
+                ? "bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]"
+                : "text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]"
             }`}
           >
             <Sliders className="w-3.5 h-3.5 shrink-0" />

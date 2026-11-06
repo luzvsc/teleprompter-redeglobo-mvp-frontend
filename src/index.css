@@ -2,7 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Classes para o modo espelho do Prompter (RF06) que usaremos depois */
-.mirror-mode {
-  transform: scaleX(-1) scaleY(-1);
+@layer base {
+  /* Scrollbar customizada para o tema Dark do Orato */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0c0e14;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1f2432;
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2d3546;
+  }
+}
+
+@layer utilities {
+  /* Classes para o modo espelho do Prompter (RF06) */
+  .mirror-mode {
+    transform: scaleX(-1) scaleY(-1);
+  }
 }

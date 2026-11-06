@@ -41,8 +41,10 @@ export const ScriptsListView = ({
   useEffect(() => {
     if (!selectedProdutoId) return;
 
-    setIsLoading(true);
     const delayDebounceFn = setTimeout(() => {
+      // [LINT] O setState saiu do corpo do efeito: chamá-lo de forma síncrona
+      // dispara renders em cascata (regra react-hooks/set-state-in-effect).
+      setIsLoading(true);
       fetchScripts({
         produtoId: selectedProdutoId,
         status: selectedStatus || undefined,

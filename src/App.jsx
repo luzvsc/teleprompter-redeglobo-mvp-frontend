@@ -8,6 +8,11 @@ import { ShortcutsModal } from "./components/ShortcutsModal";
 import { ScreenNavigatorModal } from "./components/ScreenNavigatorModal";
 import { AiMonitoringView } from "./components/AiMonitoringView";
 import { SettingsView } from "./components/SettingsView";
+// [TASK CATÁLOGO] Nova aba de controle: visão geral dos produtos.
+import CatalogoView from "./components/CatalogoView";
+// [TASK CATÁLOGO] Camada de dados do catálogo (API REST com fallback local)
+// e a massa de demonstração usada até a primeira resposta do backend.
+import { fetchProducts, MOCK_PRODUCTS } from "./services/catalogoApi";
 import {
   fetchScripts,
   createScriptApi,
@@ -38,12 +43,20 @@ export default function App() {
 
   const [activeScreen, setActiveScreen] = useState(() => {
     const hash = window.location.hash.replace("#", "").toLowerCase();
+    // [TASK CATÁLOGO] Reconhece a aba também quando o link é aberto direto.
+    if (hash === "catalogo" || hash === "catalog") return "catalogo";
     if (hash === "editor") return "editor";
     if (hash === "roteiros" || hash === "scripts") return "scripts";
     if (hash === "monitoramento" || hash === "monitoring") return "monitoring";
     if (hash === "configuracoes" || hash === "settings") return "settings";
-    return "teleprompter";
+    // [TASK CATÁLOGO] Alteração 1: o Catálogo & Parâmetros passa a ser a aba
+    // inicial de controle (antes o app abria no teleprompter).
+    return "catalogo";
   });
+
+  // [TASK CATÁLOGO] Linhas da aba Catálogo. Começa com a massa de demonstração
+  // para a tela nunca abrir vazia e é substituída pela resposta da API.
+  const [products, setProducts] = useState(() => MOCK_PRODUCTS);
 
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isScreenGalleryOpen, setIsScreenGalleryOpen] = useState(() => {
@@ -99,6 +112,23 @@ export default function App() {
     };
   }, []);
 
+  // [TASK CATÁLOGO] Busca o catálogo no backend. fetchProducts() nunca rejeita:
+  // em caso de falha devolve o cache local ou a massa de demonstração.
+  useEffect(() => {
+    let active = true;
+    fetchProducts()
+      .then((data) => {
+        if (!active) return;
+        setProducts(data);
+      })
+      .catch((err) => {
+        console.warn(err);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     try {
       if (activeScript) {
@@ -137,7 +167,10 @@ export default function App() {
         return;
       }
       setIsSecondScreenWindow(false);
-      if (hash === "editor") setActiveScreen("editor");
+      // [TASK CATÁLOGO] Rota da nova aba de controle.
+      if (hash === "catalogo" || hash === "catalog")
+        setActiveScreen("catalogo");
+      else if (hash === "editor") setActiveScreen("editor");
       else if (hash === "roteiros" || hash === "scripts")
         setActiveScreen("scripts");
       else if (hash === "monitoramento" || hash === "monitoring")
@@ -157,6 +190,8 @@ export default function App() {
     setIsSecondScreenWindow(false);
     setActiveScreen(screen);
     const hashMap = {
+      // [TASK CATÁLOGO] Mapeamento do hash da nova aba.
+      catalogo: "catalogo",
       teleprompter: "apresentacao",
       editor: "editor",
       scripts: "roteiros",
@@ -354,6 +389,9 @@ export default function App() {
       />
 
       <main className="relative min-h-[calc(100vh-4rem)] w-full max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        {/* [TASK CATÁLOGO] Renderização da aba inicial de controle. */}
+        {activeScreen === "catalogo" && <CatalogoView products={products} />}
+
         {activeScreen === "teleprompter" && (
           <TeleprompterView
             key={activeScript?._id || "empty"}

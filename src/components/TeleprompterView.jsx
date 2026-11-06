@@ -11,14 +11,9 @@ import {
   StopCircle,
   Mic,
   MicOff,
-  ChevronUp,
-  ChevronDown,
   Volume2,
-  Tv,
-  AlertTriangle,
   RotateCcw,
   Sliders,
-  FastForward,
   ArrowUp,
   Radio,
 } from "lucide-react";
@@ -47,7 +42,6 @@ const DEFAULT_LINES = [
 export default function TeleprompterView({
   script = {},
   onEndPresentation,
-  onOpenSecondScreen,
 }) {
   // [TASK PLAY/PAUSE] O roteiro sempre abre pausado. A rolagem só começa
   // quando o operador aciona o botão Play da barra superior.
@@ -181,7 +175,14 @@ export default function TeleprompterView({
     }
 
     const epoch = playbackEpochRef.current;
-    const base = Math.max(lastSpeechAt || 0, playStartedAt || 0);
+    // O relógio parte do evento mais recente entre: última fala, último Play e
+    // ligamento do microfone. Incluir `listeningSince` evita pausa instantânea
+    // quando a IA é religada no meio da operação sem novo Play.
+    const base = Math.max(
+      lastSpeechAt || 0,
+      playStartedAt || 0,
+      listeningSince || 0,
+    );
 
     // Sem nenhuma referência de tempo ainda (nem fala, nem Play recente).
     if (!base) return undefined;
@@ -205,6 +206,7 @@ export default function TeleprompterView({
     isPlaying,
     isListening,
     lastSpeechAt,
+    listeningSince,
     playStartedAt,
     improviseState,
     applyPlaying,
@@ -424,31 +426,8 @@ export default function TeleprompterView({
     return () => channel.close();
   }, [script, blocks, activeBlockIndex, activeWordIndex, isPlaying]);
 
-  const adjustScroll = (offset) => {
-    if (viewportRef.current) {
-      viewportRef.current.scrollBy({ top: offset, behavior: "smooth" });
-    }
-  };
-
-  const resumeFlow = () => {
-    playbackEpochRef.current += 1;
-    manualPauseRef.current = false;
-    setPauseReason(null);
-    setImproviseState(false);
-    setPlayStartedAt(Date.now());
-    applyPlaying(true);
-    scrollToActiveBlock(activeBlockIndex, true);
-  };
-
   const changeSpeed = (delta) => {
     setWpm((previous) => Math.max(80, Math.min(260, previous + delta)));
-  };
-
-  const skipToNextBlock = () => {
-    if (activeBlockIndex < blocks.length - 1) {
-      setActiveBlockIndex((previous) => previous + 1);
-      setActiveWordIndex(0);
-    }
   };
 
   const restartScript = () => {
@@ -460,20 +439,6 @@ export default function TeleprompterView({
     setPlayStartedAt(Date.now());
     applyPlaying(true);
     setImproviseState(false);
-  };
-
-  const triggerImproviseSimulation = () => {
-    setImproviseState(true);
-    setPauseReason("improviso");
-    applyPlaying(false);
-
-    window.setTimeout(() => {
-      setImproviseState(false);
-      if (!manualPauseRef.current) {
-        setPauseReason(null);
-        applyPlaying(true);
-      }
-    }, 4000);
   };
 
   const totalWords = blocks.reduce(
@@ -608,6 +573,18 @@ export default function TeleprompterView({
             )}
           </button>
 
+          {/* [UX] Reiniciar subiu para a barra superior: mesma ação do rodapé,
+              agora com ícone + rótulo, ao lado de Play e Encerrar. */}
+          <button
+            onClick={restartScript}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1F2432] text-[#94A3B8] hover:bg-[#282E3E] hover:text-[#FFFFFF] transition-all text-xs font-semibold border border-[#2D3546] active:scale-95"
+            title="Reiniciar o roteiro do início"
+            aria-label="Reiniciar roteiro"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-[#EF4444]" />
+            <span>Reiniciar</span>
+          </button>
+
           <button
             onClick={onEndPresentation}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1F2432] text-[#94A3B8] hover:bg-[#EF4444] hover:text-[#FFFFFF] transition-all text-xs font-semibold border border-[#2D3546]"
@@ -654,31 +631,6 @@ export default function TeleprompterView({
                 {latencyMs} ms
               </span>
             </div>
-
-            <span className="text-[#2D3546]">|</span>
-
-            <button
-              onClick={triggerImproviseSimulation}
-              className="text-[11px] text-[#94A3B8] hover:text-[#EF4444] flex items-center gap-1 transition-colors"
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-[#EF4444]" />
-              <span>Simular Improviso</span>
-            </button>
-
-            <span className="text-[#2D3546]">|</span>
-
-            <button
-              onClick={skipToNextBlock}
-              className="text-[11px] text-[#94A3B8] hover:text-[#F8FAFC] flex items-center gap-1 transition-colors"
-            >
-              <FastForward className="w-3.5 h-3.5 text-[#EF4444]" />
-              <span>Avançar Frase</span>
-            </button>
-          </div>
-
-          <div className="hidden md:flex items-center gap-2 text-[#64748B] font-mono text-[11px]">
-            <ArrowUp className="w-3 h-3 text-[#EF4444]" />
-            <span>FLUXO ADAPTATIVO: FALA → DECODIFICAÇÃO → ROLAGEM</span>
           </div>
         </div>
 
@@ -784,42 +736,10 @@ export default function TeleprompterView({
         </div>
 
         {/* Bottom Floating Control Dock */}
-        <div className="relative z-20 flex flex-col sm:flex-row items-center justify-between px-6 py-3 bg-[#12151D]/95 backdrop-blur-xl border-t border-[#282E3E] gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => adjustScroll(-80)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1F2432] text-[#F8FAFC] hover:bg-[#282E3E] transition-all text-xs font-semibold border border-[#2D3546]"
-            >
-              <ChevronUp className="w-4 h-4 text-[#EF4444]" />
-              <span>Subir</span>
-            </button>
-
-            <button
-              onClick={() => adjustScroll(80)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1F2432] text-[#F8FAFC] hover:bg-[#282E3E] transition-all text-xs font-semibold border border-[#2D3546]"
-            >
-              <ChevronDown className="w-4 h-4 text-[#EF4444]" />
-              <span>Descer</span>
-            </button>
-
-            <button
-              onClick={resumeFlow}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#FACC15] text-[#0C0E14] font-bold hover:bg-[#EAB308] transition-all text-xs shadow-md shadow-[#FACC15]/20 active:scale-95"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Alinhar &amp; Retomar</span>
-            </button>
-
-            <button
-              onClick={restartScript}
-              className="p-2 rounded-xl bg-[#1F2432] text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#282E3E] border border-[#2D3546] transition-colors"
-              title="Reiniciar roteiro"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-3 bg-[#181C26] px-4 py-1.5 rounded-2xl border border-[#282E3E]">
+        {/* [UX] Grid de 3 colunas: a cadência ocupa a coluna do meio, então
+            fica centralizada de verdade (não depende da largura dos vizinhos). */}
+        <div className="relative z-20 grid grid-cols-1 sm:grid-cols-3 items-center justify-items-center px-6 py-3 bg-[#12151D]/95 backdrop-blur-xl border-t border-[#282E3E] gap-3">
+          <div className="flex items-center gap-3 bg-[#181C26] px-4 py-1.5 rounded-2xl border border-[#282E3E] sm:col-start-2 sm:justify-self-center">
             <span className="text-[11px] text-[#94A3B8] uppercase tracking-wider flex items-center gap-1.5 font-bold">
               <Sliders className="w-3.5 h-3.5 text-[#EF4444]" /> Cadência
             </span>
@@ -841,16 +761,6 @@ export default function TeleprompterView({
                 +
               </button>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onOpenSecondScreen}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#1F2432] text-[#F8FAFC] text-xs font-semibold hover:bg-[#282E3E] hover:text-[#EF4444] transition-all border border-[#2D3546] shadow-sm active:scale-95"
-            >
-              <Tv className="w-3.5 h-3.5 text-[#EF4444]" />
-              <span>Modo HDMI (2ª Tela)</span>
-            </button>
           </div>
         </div>
       </div>

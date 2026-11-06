@@ -273,15 +273,18 @@ export default function App() {
   // Atualizado: Agora recebe o payload completo montado pelo ScriptEditorView
   const handleSaveScript = async (updatedScript) => {
     try {
+      // [FIX ID] O backend devolve `_id` (Mongoose) e não `id`. Sem essa linha,
+      // toda gravação caía no ramo de criação e duplicava o roteiro.
+      const scriptId = updatedScript._id || updatedScript.id;
       let saved;
-      if (updatedScript.isNew || !updatedScript.id) {
+      if (updatedScript.isNew || !scriptId) {
         saved = await createScriptApi(updatedScript);
         setScripts((prev) => [
           saved,
           ...prev.filter((s) => s._id !== saved._id),
         ]);
       } else {
-        saved = await updateScriptApi(updatedScript.id, updatedScript);
+        saved = await updateScriptApi(scriptId, updatedScript);
         setScripts((prev) =>
           prev.some((s) => s._id === saved._id)
             ? prev.map((s) => (s._id === saved._id ? saved : s))

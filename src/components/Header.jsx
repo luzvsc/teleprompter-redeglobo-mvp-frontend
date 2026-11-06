@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from "react";
 import {
   Layers,
   ChevronDown,
@@ -12,7 +12,7 @@ import {
   Sliders,
   ExternalLink,
   Plus,
-} from 'lucide-react';
+} from "lucide-react";
 
 export const Header = ({
   activeScreen,
@@ -39,7 +39,7 @@ export const Header = ({
     const h = Math.floor(sec / 3600);
     const m = Math.floor((sec % 3600) / 60);
     const s = sec % 60;
-    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
   useEffect(() => {
@@ -48,8 +48,8 @@ export const Header = ({
         setIsNavDropdownOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   return (
@@ -57,7 +57,7 @@ export const Header = ({
       <div className="max-w-7xl mx-auto flex items-center justify-between h-[60px] gap-2 sm:gap-4">
         <div className="flex items-center gap-2.5 shrink-0">
           <button
-            onClick={() => onNavigate('teleprompter')}
+            onClick={() => onNavigate("teleprompter")}
             className="flex items-center gap-2 group text-left focus:outline-none"
           >
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1F2432] to-[#151821] border border-[#2D3546] flex items-center justify-center shadow-inner group-hover:border-[#EF4444]/60 transition-colors">
@@ -88,41 +88,38 @@ export const Header = ({
 
         <nav className="flex items-center gap-1 p-1 bg-[#181C26] rounded-2xl border border-[#282E3E] shadow-inner shrink-0">
           <button
-            onClick={() => onNavigate('teleprompter')}
+            onClick={() => onNavigate("teleprompter")}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === 'teleprompter'
-                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+              activeScreen === "teleprompter"
+                ? "bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]"
+                : "text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]"
             }`}
           >
             <Radio className="w-3.5 h-3.5 shrink-0" />
             <span>Teleprompter</span>
-            {activeScreen === 'teleprompter' && (
+            {activeScreen === "teleprompter" && (
               <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] animate-pulse"></span>
             )}
           </button>
 
           <button
-            onClick={() => onNavigate('scripts')}
+            onClick={() => onNavigate("scripts")}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === 'scripts'
-                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+              activeScreen === "scripts"
+                ? "bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]"
+                : "text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]"
             }`}
           >
-            <Files className="w-3.5 h-3.5 shrink-0" />
-            <span>Roteiros</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#0C0E14] text-[#94A3B8] font-mono">
-              {scriptsCount}
-            </span>
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <span>Produtos</span>
           </button>
 
           <button
-            onClick={() => onNavigate('editor')}
+            onClick={() => onNavigate("editor")}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === 'editor'
-                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+              activeScreen === "editor"
+                ? "bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]"
+                : "text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]"
             }`}
           >
             <FileEdit className="w-3.5 h-3.5 shrink-0" />
@@ -130,11 +127,11 @@ export const Header = ({
           </button>
 
           <button
-            onClick={() => onNavigate('monitoring')}
+            onClick={() => onNavigate("monitoring")}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === 'monitoring'
-                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+              activeScreen === "monitoring"
+                ? "bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]"
+                : "text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]"
             }`}
           >
             <Activity className="w-3.5 h-3.5 shrink-0" />
@@ -142,11 +139,11 @@ export const Header = ({
           </button>
 
           <button
-            onClick={() => onNavigate('settings')}
+            onClick={() => onNavigate("settings")}
             className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === 'settings'
-                ? 'bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+              activeScreen === "settings"
+                ? "bg-[#EF4444] text-[#FFFFFF] shadow-md shadow-[#EF4444]/20 scale-[1.02]"
+                : "text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]"
             }`}
           >
             <Sliders className="w-3.5 h-3.5 shrink-0" />
@@ -182,7 +179,7 @@ export const Header = ({
               <Layers className="w-3.5 h-3.5 text-[#EF4444]" />
               <ChevronDown
                 className={`w-3 h-3 transition-transform duration-200 ${
-                  isNavDropdownOpen ? 'rotate-180' : ''
+                  isNavDropdownOpen ? "rotate-180" : ""
                 }`}
               />
             </button>
@@ -195,13 +192,13 @@ export const Header = ({
 
                 <button
                   onClick={() => {
-                    onNavigate('teleprompter');
+                    onNavigate("teleprompter");
                     setIsNavDropdownOpen(false);
                   }}
                   className={`flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs transition-colors ${
-                    activeScreen === 'teleprompter'
-                      ? 'bg-[#1F2432] text-[#F8FAFC] font-semibold border border-[#EF4444]/40'
-                      : 'text-[#94A3B8] hover:bg-[#1F2432] hover:text-[#FFFFFF]'
+                    activeScreen === "teleprompter"
+                      ? "bg-[#1F2432] text-[#F8FAFC] font-semibold border border-[#EF4444]/40"
+                      : "text-[#94A3B8] hover:bg-[#1F2432] hover:text-[#FFFFFF]"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -215,13 +212,13 @@ export const Header = ({
 
                 <button
                   onClick={() => {
-                    onNavigate('editor');
+                    onNavigate("editor");
                     setIsNavDropdownOpen(false);
                   }}
                   className={`flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs transition-colors ${
-                    activeScreen === 'editor'
-                      ? 'bg-[#1F2432] text-[#F8FAFC] font-semibold border border-[#EF4444]/40'
-                      : 'text-[#94A3B8] hover:bg-[#1F2432] hover:text-[#FFFFFF]'
+                    activeScreen === "editor"
+                      ? "bg-[#1F2432] text-[#F8FAFC] font-semibold border border-[#EF4444]/40"
+                      : "text-[#94A3B8] hover:bg-[#1F2432] hover:text-[#FFFFFF]"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -235,13 +232,13 @@ export const Header = ({
 
                 <button
                   onClick={() => {
-                    onNavigate('scripts');
+                    onNavigate("scripts");
                     setIsNavDropdownOpen(false);
                   }}
                   className={`flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs transition-colors ${
-                    activeScreen === 'scripts'
-                      ? 'bg-[#1F2432] text-[#F8FAFC] font-semibold border border-[#EF4444]/40'
-                      : 'text-[#94A3B8] hover:bg-[#1F2432] hover:text-[#FFFFFF]'
+                    activeScreen === "scripts"
+                      ? "bg-[#1F2432] text-[#F8FAFC] font-semibold border border-[#EF4444]/40"
+                      : "text-[#94A3B8] hover:bg-[#1F2432] hover:text-[#FFFFFF]"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -255,13 +252,13 @@ export const Header = ({
 
                 <button
                   onClick={() => {
-                    onNavigate('monitoring');
+                    onNavigate("monitoring");
                     setIsNavDropdownOpen(false);
                   }}
                   className={`flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs transition-colors ${
-                    activeScreen === 'monitoring'
-                      ? 'bg-[#1F2432] text-[#F8FAFC] font-semibold border border-[#EF4444]/40'
-                      : 'text-[#94A3B8] hover:bg-[#1F2432] hover:text-[#FFFFFF]'
+                    activeScreen === "monitoring"
+                      ? "bg-[#1F2432] text-[#F8FAFC] font-semibold border border-[#EF4444]/40"
+                      : "text-[#94A3B8] hover:bg-[#1F2432] hover:text-[#FFFFFF]"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -275,13 +272,13 @@ export const Header = ({
 
                 <button
                   onClick={() => {
-                    onNavigate('settings');
+                    onNavigate("settings");
                     setIsNavDropdownOpen(false);
                   }}
                   className={`flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs transition-colors ${
-                    activeScreen === 'settings'
-                      ? 'bg-[#1F2432] text-[#F8FAFC] font-semibold border border-[#EF4444]/40'
-                      : 'text-[#94A3B8] hover:bg-[#1F2432] hover:text-[#FFFFFF]'
+                    activeScreen === "settings"
+                      ? "bg-[#1F2432] text-[#F8FAFC] font-semibold border border-[#EF4444]/40"
+                      : "text-[#94A3B8] hover:bg-[#1F2432] hover:text-[#FFFFFF]"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -323,7 +320,7 @@ export const Header = ({
             </div>
             <div className="flex flex-col text-left">
               <span className="text-[11px] font-semibold text-[#F8FAFC] leading-none">
-                {studioConfig?.operatorName || 'Operador Chefe'}
+                {studioConfig?.operatorName || "Operador Chefe"}
               </span>
               <span className="text-[10px] text-[#64748B] font-mono leading-tight mt-0.5">
                 48 kHz · SYNC

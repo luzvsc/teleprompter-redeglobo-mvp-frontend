@@ -149,37 +149,49 @@ export default function TeleprompterView({
   // ==========================================
   // PREPARAÇÃO DOS BLOCOS DO ROTEIRO
   // ==========================================
-  // [FIX LAUDA] Texto-fonte do roteiro. Prioriza o formato novo (blocos/lauda)
-  // e mantém o formato antigo (plainText/content) como retaguarda, para não
-  // quebrar roteiros salvos no localStorage antes da migração.
-  const sourceText = useMemo(() => {
-    const blocos = Array.isArray(script.blocos) ? script.blocos : [];
-    const fromBlocks = blocos
-      .map((bloco) => laudaToPlainText(bloco?.lauda))
-      .filter((text) => text.length > 0)
-      .join("\n\n");
-
-    if (fromBlocks.length > 0) return fromBlocks;
-    if (typeof script.plainText === "string") return script.plainText;
-    if (typeof script.content === "string") return script.content;
-    return "";
-  }, [script.blocos, script.plainText, script.content]);
-
   const blocks = useMemo(() => {
-    const rawLines = sourceText
-      ? sourceText.split(/\n+/).filter((line) => line.trim().length > 0)
-      : [];
+    const scriptBlocks = Array.isArray(script.blocos) ? script.blocos : [];
+    const blocksFromScript = scriptBlocks.flatMap((scriptBlock) => {
+      const lines = laudaToPlainText(scriptBlock?.lauda)
+        .split(/\n+/)
+        .filter((line) => line.trim().length > 0);
+      const retranca =
+        typeof scriptBlock?.retranca === "string"
+          ? scriptBlock.retranca.trim()
+          : "";
+
+      return lines.map((text, index) => ({
+        text: text.trim(),
+        retranca: index === 0 ? retranca : "",
+      }));
+    });
+
+    const legacyText =
+      typeof script.plainText === "string"
+        ? script.plainText
+        : typeof script.content === "string"
+          ? script.content
+          : "";
+    const rawLines = blocksFromScript.length > 0
+      ? blocksFromScript
+      : legacyText
+        ? legacyText
+            .split(/\n+/)
+            .filter((line) => line.trim().length > 0)
+            .map((text) => ({ text: text.trim(), retranca: "" }))
+        : [];
 
     const lines = rawLines.length > 0
-      ? rawLines.map((line) => line.trim())
-      : DEFAULT_LINES;
+      ? rawLines
+      : DEFAULT_LINES.map((text) => ({ text, retranca: "" }));
 
-    return lines.map((text, index) => ({
+    return lines.map(({ text, retranca = "" }, index) => ({
       id: index,
       text,
+      retranca,
       words: text.split(/\s+/).filter(Boolean),
     }));
-  }, [sourceText]);
+  }, [script.blocos, script.plainText, script.content]);
 
   const scrollToActiveBlock = useCallback((blockIndex, smooth = true) => {
     if (!viewportRef.current) return;
@@ -745,6 +757,12 @@ export default function TeleprompterView({
                           {activeWordIndex}/{block.words.length} palavras
                         </span>
                       </div>
+                    </div>
+                  )}
+
+                  {block.retranca && (
+                    <div className="block w-full mb-2 px-2 py-0.5 bg-white text-black text-[28px] sm:text-[34px] md:text-[38px] font-medium leading-snug tracking-tight whitespace-pre-wrap break-words">
+                      {block.retranca}
                     </div>
                   )}
 

@@ -192,6 +192,14 @@ const [syncData, setSyncData] = useState(() => {
                   id={`hdmi-block-${idx}`}
                   className={`mb-12 transition-all duration-500 ${isActive ? "opacity-100 scale-105" : isPast ? "opacity-25" : "opacity-40"}`}
                 >
+                  {block.retranca && (
+                    <div
+                      className="block w-full mb-1 px-2 py-0.5 bg-white text-black font-medium tracking-tight whitespace-pre-wrap break-words"
+                      style={{ fontSize: `${fontSize}px`, lineHeight: "1.375" }}
+                    >
+                      {block.retranca}
+                    </div>
+                  )}
                   {isActive ? (
                     <>
                       <span>{spokenWords}</span>

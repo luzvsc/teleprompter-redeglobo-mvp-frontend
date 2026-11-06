@@ -25,3 +25,6 @@ dist-ssr
 # variaveis de ambiente locais
 .env
 .env.local
+# variaveis de ambiente locais
+.env
+.env.local

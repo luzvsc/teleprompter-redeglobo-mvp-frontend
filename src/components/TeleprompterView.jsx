@@ -61,7 +61,7 @@ const laudaToPlainText = (html) => {
       .replace(/<br\s*\/?>/gi, "\n")
       .replace(/<\/(p|div|h[1-6]|li|tr|blockquote)>/gi, "\n")
       .replace(/<li[^>]*>/gi, "\u2022 ")
-      .replace(/<[^>]+>/g, " ")
+      .replace(/<[^>]+>/g, " "),
   )
     .replace(/[ \t]+/g, " ")
     .replace(/ *\n */g, "\n")
@@ -69,10 +69,7 @@ const laudaToPlainText = (html) => {
     .trim();
 };
 
-export default function TeleprompterView({
-  script = {},
-  onEndPresentation,
-}) {
+export default function TeleprompterView({ script = {}, onEndPresentation }) {
   // [TASK PLAY/PAUSE] O roteiro sempre abre pausado. A rolagem só começa
   // quando o operador aciona o botão Play da barra superior.
   const [isPlaying, setIsPlaying] = useState(false);
@@ -144,52 +141,71 @@ export default function TeleprompterView({
     listeningSince,
     startListening,
     stopListening,
+    error,
   } = useSpeech();
 
   // ==========================================
   // PREPARAÇÃO DOS BLOCOS DO ROTEIRO
   // ==========================================
-  // [FIX LAUDA] Texto-fonte do roteiro. Prioriza o formato novo (blocos/lauda)
-  // e mantém o formato antigo (plainText/content) como retaguarda, para não
-  // quebrar roteiros salvos no localStorage antes da migração.
-  const sourceText = useMemo(() => {
-    const blocos = Array.isArray(script.blocos) ? script.blocos : [];
-    const fromBlocks = blocos
-      .map((bloco) => laudaToPlainText(bloco?.lauda))
-      .filter((text) => text.length > 0)
-      .join("\n\n");
-
-    if (fromBlocks.length > 0) return fromBlocks;
-    if (typeof script.plainText === "string") return script.plainText;
-    if (typeof script.content === "string") return script.content;
-    return "";
-  }, [script.blocos, script.plainText, script.content]);
-
   const blocks = useMemo(() => {
-    const rawLines = sourceText
-      ? sourceText.split(/\n+/).filter((line) => line.trim().length > 0)
-      : [];
+    const scriptBlocks = Array.isArray(script.blocos) ? script.blocos : [];
+    const blocksFromScript = scriptBlocks.flatMap((scriptBlock) => {
+      const lines = laudaToPlainText(scriptBlock?.lauda)
+        .split(/\n+/)
+        .filter((line) => line.trim().length > 0);
+      const retranca =
+        typeof scriptBlock?.retranca === "string"
+          ? scriptBlock.retranca.trim()
+          : "";
 
-    const lines = rawLines.length > 0
-      ? rawLines.map((line) => line.trim())
-      : DEFAULT_LINES;
+      return lines.map((text, index) => ({
+        text: text.trim(),
+        retranca: index === 0 ? retranca : "",
+      }));
+    });
 
-    return lines.map((text, index) => ({
+    const legacyText =
+      typeof script.plainText === "string"
+        ? script.plainText
+        : typeof script.content === "string"
+          ? script.content
+          : "";
+    const rawLines =
+      blocksFromScript.length > 0
+        ? blocksFromScript
+        : legacyText
+          ? legacyText
+              .split(/\n+/)
+              .filter((line) => line.trim().length > 0)
+              .map((text) => ({ text: text.trim(), retranca: "" }))
+          : [];
+
+    const lines =
+      rawLines.length > 0
+        ? rawLines
+        : DEFAULT_LINES.map((text) => ({ text, retranca: "" }));
+
+    return lines.map(({ text, retranca = "" }, index) => ({
       id: index,
       text,
+      retranca,
       words: text.split(/\s+/).filter(Boolean),
     }));
-  }, [sourceText]);
+  }, [script.blocos, script.plainText, script.content]);
 
   const scrollToActiveBlock = useCallback((blockIndex, smooth = true) => {
     if (!viewportRef.current) return;
 
-    const blockElement = document.getElementById(`prompter-block-${blockIndex}`);
+    const blockElement = document.getElementById(
+      `prompter-block-${blockIndex}`,
+    );
     if (!blockElement) return;
 
     const viewport = viewportRef.current;
     const targetScroll =
-      blockElement.offsetTop - viewport.clientHeight / 2 + blockElement.offsetHeight / 2;
+      blockElement.offsetTop -
+      viewport.clientHeight / 2 +
+      blockElement.offsetHeight / 2;
 
     viewport.scrollTo({
       top: Math.max(0, targetScroll),
@@ -234,10 +250,7 @@ export default function TeleprompterView({
     // Sem nenhuma referência de tempo ainda (nem fala, nem Play recente).
     if (!base) return undefined;
 
-    const remainingMs = Math.max(
-      0,
-      SILENCE_TIMEOUT_MS - (Date.now() - base),
-    );
+    const remainingMs = Math.max(0, SILENCE_TIMEOUT_MS - (Date.now() - base));
 
     const timer = window.setTimeout(() => {
       // Descarta o callback se o operador acionou Play/Pause nesse meio-tempo.
@@ -280,7 +293,11 @@ export default function TeleprompterView({
       .slice(-12)
       .join(" ");
 
-    const status = detectReadingStatus(recentTranscript, currentBlock.text, 0.3);
+    const status = detectReadingStatus(
+      recentTranscript,
+      currentBlock.text,
+      0.3,
+    );
     const epoch = playbackEpochRef.current;
 
     const timer = window.setTimeout(() => {
@@ -397,7 +414,15 @@ export default function TeleprompterView({
     }, intervalMs);
 
     return () => window.clearInterval(timer);
-  }, [isPlaying, isListening, wpm, activeBlockIndex, activeWordIndex, blocks, applyPlaying]);
+  }, [
+    isPlaying,
+    isListening,
+    wpm,
+    activeBlockIndex,
+    activeWordIndex,
+    blocks,
+    applyPlaying,
+  ]);
 
   // ==========================================
   // RASTREADOR VISUAL (WORD-BY-WORD SYNC)
@@ -450,7 +475,14 @@ export default function TeleprompterView({
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [cleanTranscript, isListening, activeBlockIndex, activeWordIndex, blocks, applyPlaying]);
+  }, [
+    cleanTranscript,
+    isListening,
+    activeBlockIndex,
+    activeWordIndex,
+    blocks,
+    applyPlaying,
+  ]);
 
   // ==========================================
   // CABO HDMI VIRTUAL (SINCRONIZA TEXTO E VOZ PARA A 2ª TELA)
@@ -748,6 +780,12 @@ export default function TeleprompterView({
                     </div>
                   )}
 
+                  {block.retranca && (
+                    <div className="block w-full mb-2 px-2 py-0.5 bg-fg-primary text-fg-on-accent prompter-script prompter-script--admin whitespace-pre-wrap break-words">
+                      {block.retranca}
+                    </div>
+                  )}
+
                   <p className="prompter-script prompter-script--admin">
                     {isActive ? (
                       <>
@@ -779,7 +817,7 @@ export default function TeleprompterView({
             })}
 
             <div className="h-44 flex items-center justify-center text-xs text-fg-muted   font-mono">
-              Fim do Roteiro · ORATO Estúdio
+              Fim do roteiro · ORATO Estúdio
             </div>
           </div>
         </div>
@@ -813,6 +851,36 @@ export default function TeleprompterView({
           </div>
         </div>
       </div>
+
+      {/* [NOVO] MODAL DE ERRO CRÍTICO DE MICROFONE */}
+      {error && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#07080B]/90 backdrop-blur-md px-6 animate-in fade-in duration-200">
+          <div className="bg-[#12151D] border border-[#EF4444] shadow-[0_0_40px_rgba(239,68,68,0.2)] rounded-3xl p-8 max-w-lg w-full flex flex-col items-center text-center">
+            <div className="w-16 h-16 rounded-2xl bg-[#EF4444]/10 border border-[#EF4444]/30 flex items-center justify-center mb-6">
+              <MicOff className="w-8 h-8 text-[#EF4444]" />
+            </div>
+
+            <h2 className="text-2xl font-bold text-[#F8FAFC] tracking-tight mb-3">
+              Microfone Inoperante
+            </h2>
+
+            <p className="text-sm text-[#94A3B8] leading-relaxed mb-8">
+              {error}
+              <br />
+              <br />O reconhecimento de voz da IA não pode continuar. Verifique
+              as configurações de segurança do navegador (ícone de cadeado na
+              barra de endereços) e os cabos do estúdio.
+            </p>
+
+            <button
+              onClick={() => window.location.reload()}
+              className="w-full py-3.5 rounded-xl bg-[#EF4444] text-[#FFFFFF] font-bold shadow-lg shadow-[#EF4444]/20 hover:bg-[#DC2626] transition-colors active:scale-95"
+            >
+              Tentar Novamente (Recarregar)
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

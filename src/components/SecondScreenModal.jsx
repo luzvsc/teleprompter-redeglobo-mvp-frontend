@@ -9,7 +9,7 @@ import {
 
 export const SecondScreenModal = ({ isOpen, onClose, script }) => {
   const [isMirrored, setIsMirrored] = useState(false);
-  const [fontSize, setFontSize] = useState(48);
+  const [fontSize, setFontSize] = useState(44);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const modalContainerRef = useRef(null);
   const scrollContainerRef = useRef(null);
@@ -91,15 +91,15 @@ const [syncData, setSyncData] = useState(() => {
   return (
     <div
       ref={modalContainerRef}
-      className="fixed inset-0 z-50 bg-[#000000] text-[#FFFFFF] flex flex-col justify-between overflow-hidden select-none"
+      className="fixed inset-0 z-50 bg-canvas text-fg-primary flex flex-col justify-between overflow-hidden select-none"
     >
       <div className="flex items-center justify-between px-6 py-3 bg-[#12151D]/95 border-b border-[#282E3E] z-30">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EF4444] text-[#FFFFFF] text-[11px] font-bold">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EF4444] text-fg-on-accent text-label font-bold">
             <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-            2ª TELA ESPELHO
+            2ª tela espelho
           </div>
-          <span className="text-sm font-bold text-[#F8FAFC]">
+          <span className="text-sm font-bold text-fg-primary">
             {syncData.script?.title || "Teleprompter HDMI"}
           </span>
         </div>
@@ -107,25 +107,25 @@ const [syncData, setSyncData] = useState(() => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsMirrored(!isMirrored)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${isMirrored ? "bg-[#EF4444] text-[#FFFFFF] border-[#EF4444]" : "bg-[#181C26] text-[#94A3B8] border-[#282E3E]"}`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${isMirrored ? "bg-[#EF4444] text-fg-on-accent border-[#EF4444]" : "bg-[#181C26] text-fg-secondary border-[#282E3E]"}`}
           >
             <FlipHorizontal className="w-3.5 h-3.5 inline mr-1" /> Espelho{" "}
-            {isMirrored ? "ON" : "OFF"}
+            {isMirrored ? "ativado" : "desativado"}
           </button>
 
-          <div className="flex items-center bg-[#181C26] rounded-xl border border-[#282E3E] px-2.5 py-1 text-xs text-[#94A3B8]">
+          <div className="flex items-center bg-[#181C26] rounded-xl border border-[#282E3E] px-2.5 py-1 text-xs text-fg-secondary">
             <button
-              onClick={() => setFontSize((p) => Math.max(32, p - 4))}
-              className="w-5 h-5 hover:text-white"
+              onClick={() => setFontSize((p) => Math.max(40, p - 4))}
+              className="w-5 h-5 hover:text-fg-primary"
             >
               A-
             </button>
-            <span className="font-mono px-2 text-[#FACC15] font-bold">
+            <span className="font-mono px-2 text-fg-accent-warm font-bold">
               {fontSize}px
             </span>
             <button
-              onClick={() => setFontSize((p) => Math.min(80, p + 4))}
-              className="w-5 h-5 hover:text-white"
+              onClick={() => setFontSize((p) => Math.min(72, p + 4))}
+              className="w-5 h-5 hover:text-fg-primary"
             >
               A+
             </button>
@@ -133,13 +133,13 @@ const [syncData, setSyncData] = useState(() => {
 
           <button
             onClick={openSeparateWindow}
-            className="px-3 py-1.5 rounded-xl bg-[#181C26] text-[#94A3B8] border border-[#282E3E] text-xs font-semibold hover:text-[#FFFFFF]"
+            className="px-3 py-1.5 rounded-xl bg-[#181C26] text-fg-secondary border border-[#282E3E] text-xs font-semibold hover:text-fg-primary"
           >
             <ExternalLink className="w-3.5 h-3.5 inline mr-1" /> Nova Janela
           </button>
           <button
             onClick={toggleFullscreen}
-            className="p-1.5 rounded-xl bg-[#181C26] text-[#94A3B8] border border-[#282E3E] hover:text-[#FFFFFF]"
+            className="p-1.5 rounded-xl bg-[#181C26] text-fg-secondary border border-[#282E3E] hover:text-fg-primary"
           >
             {isFullscreen ? (
               <Minimize2 className="w-4 h-4" />
@@ -149,7 +149,7 @@ const [syncData, setSyncData] = useState(() => {
           </button>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-xl bg-[#1F2432] text-[#94A3B8] hover:bg-[#EF4444] hover:text-[#FFFFFF] border border-[#2D3546]"
+            className="p-1.5 rounded-xl bg-[#1F2432] text-fg-secondary hover:bg-[#EF4444] hover:text-fg-on-accent border border-[#2D3546]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -158,21 +158,21 @@ const [syncData, setSyncData] = useState(() => {
 
       <div className="fixed top-1/2 left-0 right-0 -translate-y-1/2 pointer-events-none z-20 flex items-center px-8">
         <div className="h-[2px] w-full bg-[#FACC15]/40 rounded-full shadow-[0_0_12px_rgba(250,204,21,0.5)]"></div>
-        <span className="ml-4 px-3 py-1 rounded-xl bg-[#151821] border border-[#FACC15]/40 font-mono text-xs text-[#FACC15] font-bold uppercase tracking-widest whitespace-nowrap shadow-xl">
-          Foco da Câmera
+        <span className="ml-4 px-3 py-1 rounded-xl bg-[#151821] border border-[#FACC15]/40 font-mono text-label text-fg-accent-warm font-medium whitespace-nowrap shadow-xl">
+          Foco da câmera
         </span>
       </div>
 
       <div
         ref={scrollContainerRef}
-        className={`flex-1 overflow-y-auto px-10 md:px-28 py-[50vh] scroll-smooth bg-[#000000] ${isMirrored ? "scale-x-[-1]" : ""}`}
+        className={`flex-1 overflow-y-auto px-10 md:px-28 py-[50vh] scroll-smooth bg-canvas ${isMirrored ? "scale-x-[-1]" : ""}`}
       >
         <div
-          className="max-w-4xl mx-auto font-medium tracking-tight leading-relaxed text-[#FFFFFF]"
-          style={{ fontSize: `${fontSize}px` }}
+          className="prompter-script prompter-script--continuous prompter-script--adjustable mx-auto text-fg-primary"
+          style={{ "--script-font-size": `${fontSize}px` }}
         >
           {!syncData.blocks || syncData.blocks.length === 0 ? (
-            <div className="text-center text-[#64748B] text-2xl mt-20 animate-pulse">
+            <div className="text-center text-fg-muted text-2xl mt-20 animate-pulse">
               Iniciando sistema de projeção...
             </div>
           ) : (

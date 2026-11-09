@@ -166,21 +166,21 @@ export const ScriptEditorView = ({
       {/* BARRA SUPERIOR DE AÇÕES */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[#151821] rounded-3xl border border-[#282E3E] shadow-2xl backdrop-blur-xl">
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1.5 text-[#64748B] text-[11px] font-semibold uppercase tracking-wider">
+          <div className="flex items-center gap-1.5 text-fg-muted text-label font-semibold  ">
             <button
               onClick={onCancel}
-              className="hover:text-[#F8FAFC] transition-colors"
+              className="hover:text-fg-primary transition-colors"
             >
               Produtos
             </button>
-            <ChevronRight className="w-3 h-3 text-[#64748B]" />
-            <span className="text-[#EF4444]">Editor de Espelho</span>
+            <ChevronRight className="w-3 h-3 text-fg-muted" />
+            <span className="text-fg-accent">Editor de Espelho</span>
           </div>
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-bold text-[#F8FAFC] tracking-tight">
+            <h1 className="text-xl font-bold text-fg-primary ">
               Redação de Notícias
             </h1>
-            <span className="text-[#94A3B8] font-mono text-xs font-bold bg-[#181C26] px-2 py-0.5 rounded-md border border-[#282E3E]">
+            <span className="text-fg-secondary font-mono text-xs font-bold bg-[#181C26] px-2 py-0.5 rounded-md border border-[#282E3E]">
               {totalWords} palavras | ~{estimatedMinutes} min
             </span>
           </div>
@@ -190,7 +190,7 @@ export const ScriptEditorView = ({
           {script?._id && (
             <button
               onClick={() => onDelete(script._id || script.id)}
-              className="px-3 py-1.5 rounded-xl text-[#EF4444] hover:bg-[#EF4444]/15 transition-colors flex items-center gap-1.5 text-xs font-semibold"
+              className="px-3 py-1.5 rounded-xl text-fg-accent hover:bg-[#EF4444]/15 transition-colors flex items-center gap-1.5 text-xs font-semibold"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Excluir</span>
@@ -199,23 +199,23 @@ export const ScriptEditorView = ({
 
           <button
             onClick={onCancel}
-            className="px-3.5 py-1.5 rounded-xl bg-[#181C26] text-[#94A3B8] text-xs font-medium hover:bg-[#1F2432] hover:text-[#FFFFFF] transition-colors border border-[#282E3E]"
+            className="px-3.5 py-1.5 rounded-xl bg-[#181C26] text-fg-secondary text-xs font-medium hover:bg-[#1F2432] hover:text-fg-primary transition-colors border border-[#282E3E]"
           >
             Cancelar
           </button>
 
           <button
             onClick={handleSave}
-            className="px-4 py-1.5 rounded-xl bg-[#1F2432] text-[#F8FAFC] text-xs font-semibold hover:bg-[#282E3E] transition-colors flex items-center gap-1.5 border border-[#2D3546] shadow-sm"
+            className="px-4 py-1.5 rounded-xl bg-[#1F2432] text-fg-primary text-xs font-semibold hover:bg-[#282E3E] transition-colors flex items-center gap-1.5 border border-[#2D3546] shadow-sm"
           >
             {isSavedFeedback ? (
               <>
-                <Check className="w-3.5 h-3.5 text-[#FACC15]" />
-                <span className="text-[#FACC15] font-bold">Salvo!</span>
+                <Check className="w-3.5 h-3.5 text-fg-accent-warm" />
+                <span className="text-fg-accent-warm font-bold">Salvo!</span>
               </>
             ) : (
               <>
-                <Save className="w-3.5 h-3.5 text-[#94A3B8]" />
+                <Save className="w-3.5 h-3.5 text-fg-secondary" />
                 <span>Salvar</span>
               </>
             )}
@@ -223,7 +223,7 @@ export const ScriptEditorView = ({
 
           <button
             onClick={handleLaunch}
-            className="px-4 py-1.5 rounded-xl bg-[#FACC15] text-[#0C0E14] text-xs font-bold hover:bg-[#EAB308] transition-all flex items-center gap-1.5 shadow-md shadow-[#FACC15]/20 active:scale-95"
+            className="px-4 py-1.5 rounded-xl bg-[#FACC15] text-fg-on-accent text-xs font-bold hover:bg-[#EAB308] transition-all flex items-center gap-1.5 shadow-md shadow-[#FACC15]/20 active:scale-95"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>Teleprompter</span>
@@ -234,7 +234,7 @@ export const ScriptEditorView = ({
       {/* METADADOS DO ROTEIRO */}
       <div className="p-5 rounded-3xl bg-[#151821] border border-[#282E3E] shadow-xl flex flex-col gap-4">
         <div>
-          <label className="block text-[10px] text-[#64748B] uppercase tracking-wider font-bold mb-1.5">
+          <label className="block text-micro text-fg-muted   font-bold mb-1.5">
             Título do Roteiro (Geral)
           </label>
           <div className="relative flex items-center">
@@ -243,21 +243,21 @@ export const ScriptEditorView = ({
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
               placeholder="Ex: NETV 1ª Edição - Completo..."
-              className="w-full bg-[#12151D] text-[#F8FAFC] text-lg px-4 py-2.5 rounded-2xl border border-[#282E3E] outline-none focus:border-[#EF4444] transition-colors font-bold shadow-inner"
+              className="w-full bg-[#12151D] text-fg-primary text-lg px-4 py-2.5 rounded-2xl border border-[#282E3E]  focus:border-[#EF4444] transition-colors font-bold shadow-inner"
             />
-            <Edit3 className="w-4 h-4 absolute right-4 text-[#64748B] pointer-events-none" />
+            <Edit3 className="w-4 h-4 absolute right-4 text-fg-muted pointer-events-none" />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] text-[#64748B] font-bold uppercase ml-1">
+            <label className="text-micro text-fg-muted font-bold  ml-1">
               Produto
             </label>
             <select
               value={produtoId}
               onChange={(e) => setProdutoId(e.target.value)}
-              className="w-full bg-[#12151D] text-[#F8FAFC] text-xs px-3 py-2.5 rounded-xl border border-[#282E3E] outline-none focus:border-[#EF4444]"
+              className="w-full bg-[#12151D] text-fg-primary text-xs px-3 py-2.5 rounded-xl border border-[#282E3E]  focus:border-[#EF4444]"
             >
               <option value="">Sem Produto Vinculado</option>
               {produtos.map((p) => (
@@ -272,7 +272,7 @@ export const ScriptEditorView = ({
                 setProductError("");
                 setIsProductFormOpen((isOpen) => !isOpen);
               }}
-              className="self-start text-[11px] font-semibold text-[#FACC15] hover:text-[#EAB308]"
+              className="self-start text-label font-semibold text-fg-accent-warm hover:text-fg-accent-warm"
             >
               + Cadastrar produto
             </button>
@@ -288,7 +288,7 @@ export const ScriptEditorView = ({
                   placeholder="Código"
                   aria-label="Código do produto"
                   required
-                  className="w-full rounded-lg border border-[#282E3E] bg-[#151821] px-3 py-2 text-xs text-[#F8FAFC] outline-none focus:border-[#EF4444]"
+                  className="w-full rounded-lg border border-[#282E3E] bg-[#151821] px-3 py-2 text-xs text-fg-primary  focus:border-[#EF4444]"
                 />
                 <input
                   type="text"
@@ -297,10 +297,10 @@ export const ScriptEditorView = ({
                   placeholder="Nome do produto"
                   aria-label="Nome do produto"
                   required
-                  className="w-full rounded-lg border border-[#282E3E] bg-[#151821] px-3 py-2 text-xs text-[#F8FAFC] outline-none focus:border-[#EF4444]"
+                  className="w-full rounded-lg border border-[#282E3E] bg-[#151821] px-3 py-2 text-xs text-fg-primary  focus:border-[#EF4444]"
                 />
                 {productError && (
-                  <p role="alert" className="text-[11px] text-[#EF4444]">
+                  <p role="alert" className="text-label text-fg-accent">
                     {productError}
                   </p>
                 )}
@@ -309,14 +309,14 @@ export const ScriptEditorView = ({
                     type="button"
                     onClick={() => setIsProductFormOpen(false)}
                     disabled={isCreatingProduct}
-                    className="rounded-lg px-3 py-1.5 text-xs text-[#94A3B8] hover:bg-[#1F2432] disabled:opacity-50"
+                    className="rounded-lg px-3 py-1.5 text-xs text-fg-secondary hover:bg-[#1F2432] disabled:opacity-50"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={isCreatingProduct}
-                    className="rounded-lg bg-[#FACC15] px-3 py-1.5 text-xs font-bold text-[#0C0E14] hover:bg-[#EAB308] disabled:opacity-50"
+                    className="rounded-lg bg-[#FACC15] px-3 py-1.5 text-xs font-bold text-fg-on-accent hover:bg-[#EAB308] disabled:opacity-50"
                   >
                     {isCreatingProduct ? "Cadastrando..." : "Cadastrar"}
                   </button>
@@ -325,13 +325,13 @@ export const ScriptEditorView = ({
             )}
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] text-[#64748B] font-bold uppercase ml-1">
+            <label className="text-micro text-fg-muted font-bold  ml-1">
               Status
             </label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full bg-[#12151D] text-[#F8FAFC] text-xs px-3 py-2.5 rounded-xl border border-[#282E3E] outline-none focus:border-[#EF4444]"
+              className="w-full bg-[#12151D] text-fg-primary text-xs px-3 py-2.5 rounded-xl border border-[#282E3E]  focus:border-[#EF4444]"
             >
               <option value="Rascunho">Rascunho</option>
               <option value="Em Teste">Em Teste</option>
@@ -340,18 +340,18 @@ export const ScriptEditorView = ({
             </select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] text-[#64748B] font-bold uppercase ml-1">
+            <label className="text-micro text-fg-muted font-bold  ml-1">
               Data da Edição
             </label>
             <input
               type="date"
               value={dataEdicao}
               onChange={(e) => setDataEdicao(e.target.value)}
-              className="w-full bg-[#12151D] text-[#F8FAFC] text-xs px-3 py-2.5 rounded-xl border border-[#282E3E] outline-none focus:border-[#EF4444] [color-scheme:dark]"
+              className="w-full bg-[#12151D] text-fg-primary text-xs px-3 py-2.5 rounded-xl border border-[#282E3E]  focus:border-[#EF4444] [color-scheme:dark]"
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] text-[#64748B] font-bold uppercase ml-1">
+            <label className="text-micro text-fg-muted font-bold  ml-1">
               Turno
             </label>
             <input
@@ -359,7 +359,7 @@ export const ScriptEditorView = ({
               value={turno}
               onChange={(e) => setTurno(e.target.value)}
               placeholder="Ex: Manhã, Tarde..."
-              className="w-full bg-[#12151D] text-[#F8FAFC] text-xs px-3 py-2.5 rounded-xl border border-[#282E3E] outline-none focus:border-[#EF4444]"
+              className="w-full bg-[#12151D] text-fg-primary text-xs px-3 py-2.5 rounded-xl border border-[#282E3E]  focus:border-[#EF4444]"
             />
           </div>
         </div>
@@ -374,14 +374,14 @@ export const ScriptEditorView = ({
           >
             <div className="flex items-center justify-between px-4 py-3 bg-[#181C26] border-b border-[#282E3E]">
               <div className="flex items-center gap-2">
-                <GripVertical className="w-4 h-4 text-[#64748B] cursor-grab" />
-                <span className="text-xs font-bold text-[#94A3B8] uppercase tracking-wider">
+                <GripVertical className="w-4 h-4 text-fg-muted cursor-grab" />
+                <span className="text-xs font-bold text-fg-secondary  ">
                   Bloco {index + 1}
                 </span>
               </div>
               <button
                 onClick={() => handleRemoveBloco(bloco.localId)}
-                className={`p-1.5 rounded-lg transition-colors ${blocos.length === 1 ? "text-[#64748B] cursor-not-allowed" : "text-[#94A3B8] hover:text-[#EF4444] hover:bg-[#1F2432]"}`}
+                className={`p-1.5 rounded-lg transition-colors ${blocos.length === 1 ? "text-fg-muted cursor-not-allowed" : "text-fg-secondary hover:text-fg-accent hover:bg-[#1F2432]"}`}
                 title="Excluir Bloco"
                 disabled={blocos.length === 1}
               >
@@ -391,7 +391,7 @@ export const ScriptEditorView = ({
 
             <div className="p-5 flex flex-col gap-4">
               <div>
-                <label className="block text-[10px] text-[#64748B] uppercase tracking-wider font-bold mb-1.5">
+                <label className="block text-micro text-fg-muted   font-bold mb-1.5">
                   Retranca (Slug)
                 </label>
                 <input
@@ -402,12 +402,12 @@ export const ScriptEditorView = ({
                     handleUpdateBloco(bloco.localId, "retranca", e.target.value)
                   }
                   placeholder="Ex: Escalação do Jogo, Previsão do Tempo..."
-                  className="w-full bg-[#12151D] text-[#FACC15] text-sm px-4 py-2 rounded-xl border border-[#282E3E] outline-none focus:border-[#FACC15] transition-colors font-bold uppercase"
+                  className="w-full bg-[#12151D] text-fg-accent-warm text-sm px-4 py-2 rounded-xl border border-[#282E3E]  focus:border-[#FACC15] transition-colors font-bold "
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="block text-[10px] text-[#64748B] uppercase tracking-wider font-bold">
+                <label className="block text-micro text-fg-muted   font-bold">
                   Lauda (Texto para o Prompter)
                 </label>
                 <div className="border border-[#282E3E] rounded-xl overflow-hidden">
@@ -427,9 +427,9 @@ export const ScriptEditorView = ({
       {/* BOTÃO ADICIONAR BLOCO */}
       <button
         onClick={handleAddBloco}
-        className="w-full py-4 rounded-3xl bg-[#12151D] text-[#94A3B8] hover:text-[#FFFFFF] border-2 border-dashed border-[#282E3E] hover:border-[#EF4444] transition-all flex items-center justify-center gap-2 font-bold text-sm group"
+        className="w-full py-4 rounded-3xl bg-[#12151D] text-fg-secondary hover:text-fg-primary border-2 border-dashed border-[#282E3E] hover:border-[#EF4444] transition-all flex items-center justify-center gap-2 font-bold text-sm group"
       >
-        <div className="p-1 rounded-full bg-[#1F2432] group-hover:bg-[#EF4444] group-hover:text-white transition-colors">
+        <div className="p-1 rounded-full bg-[#1F2432] group-hover:bg-[#EF4444] group-hover:text-fg-on-accent transition-colors">
           <Plus className="w-4 h-4 stroke-[3]" />
         </div>
         Adicionar Novo Bloco de Notícia

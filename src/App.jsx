@@ -43,15 +43,16 @@ export default function App() {
 
   const [activeScreen, setActiveScreen] = useState(() => {
     const hash = window.location.hash.replace("#", "").toLowerCase();
+    if (hash === "apresentacao" || hash === "teleprompter")
+      return "teleprompter";
     // [TASK CATÁLOGO] Reconhece a aba também quando o link é aberto direto.
     if (hash === "catalogo" || hash === "catalog") return "catalogo";
     if (hash === "editor") return "editor";
     if (hash === "roteiros" || hash === "scripts") return "scripts";
     if (hash === "monitoramento" || hash === "monitoring") return "monitoring";
     if (hash === "configuracoes" || hash === "settings") return "settings";
-    // [TASK CATÁLOGO] Alteração 1: o Catálogo & Parâmetros passa a ser a aba
-    // inicial de controle (antes o app abria no teleprompter).
-    return "catalogo";
+    // Produtos é a aba inicial quando nenhuma rota específica foi solicitada.
+    return "scripts";
   });
 
   // [TASK CATÁLOGO] Linhas da aba Catálogo. Começa com a massa de demonstração
@@ -379,7 +380,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0C0E14] text-[#F8FAFC] font-sans antialiased selection:bg-[#EF4444] selection:text-[#FFFFFF]">
+    <div className="min-h-screen bg-canvas text-fg-primary font-sans antialiased selection:bg-[#EF4444] selection:text-fg-on-accent">
       <Header
         activeScreen={activeScreen}
         onNavigate={navigateTo}
@@ -459,22 +460,22 @@ export default function App() {
       />
 
       <div
-        className={`fixed bottom-6 right-6 bg-[#181C26] text-[#F8FAFC] px-4 py-2.5 rounded-2xl shadow-2xl border border-[#2D3546] flex items-center gap-2.5 transition-all duration-300 z-50 ${
+        className={`fixed bottom-6 right-6 bg-[#181C26] text-fg-primary px-4 py-2.5 rounded-2xl shadow-2xl border border-[#2D3546] flex items-center gap-2.5 transition-all duration-300 z-50 ${
           toast.visible
             ? "translate-y-0 opacity-100 scale-100"
             : "translate-y-12 opacity-0 scale-95 pointer-events-none"
         }`}
       >
         {toast.icon === "trash" ? (
-          <Trash2 className="w-4 h-4 text-[#EF4444]" />
+          <Trash2 className="w-4 h-4 text-fg-accent" />
         ) : toast.icon === "alert" ? (
-          <AlertCircle className="w-4 h-4 text-[#EF4444]" />
+          <AlertCircle className="w-4 h-4 text-fg-accent" />
         ) : toast.icon === "edit" ? (
-          <Edit3 className="w-4 h-4 text-[#FACC15]" />
+          <Edit3 className="w-4 h-4 text-fg-accent-warm" />
         ) : toast.icon === "plus" ? (
-          <Plus className="w-4 h-4 text-[#FACC15]" />
+          <Plus className="w-4 h-4 text-fg-accent-warm" />
         ) : (
-          <Check className="w-4 h-4 text-[#FACC15]" />
+          <Check className="w-4 h-4 text-fg-accent-warm" />
         )}
         <span className="text-xs font-semibold">{toast.text}</span>
       </div>

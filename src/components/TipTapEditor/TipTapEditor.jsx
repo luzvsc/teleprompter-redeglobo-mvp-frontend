@@ -40,8 +40,8 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors text-xs ${
               editor.isActive('paragraph') &&
               !editor.isActive('heading')
-                ? 'bg-[#1F2432] text-[#EF4444]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+                ? 'bg-[#1F2432] text-fg-accent'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432]'
             }`}
           >
             <Pilcrow className="w-3.5 h-3.5" />
@@ -52,8 +52,8 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             title="Título 1 (H1)"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors text-xs ${
               editor.isActive('heading', { level: 1 })
-                ? 'bg-[#1F2432] text-[#EF4444]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+                ? 'bg-[#1F2432] text-fg-accent'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432]'
             }`}
           >
             <Heading1 className="w-3.5 h-3.5" />
@@ -64,8 +64,8 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             title="Título 2 (H2)"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors text-xs ${
               editor.isActive('heading', { level: 2 })
-                ? 'bg-[#1F2432] text-[#EF4444]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+                ? 'bg-[#1F2432] text-fg-accent'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432]'
             }`}
           >
             <Heading2 className="w-3.5 h-3.5" />
@@ -76,8 +76,8 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             title="Título 3 (H3)"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors text-xs ${
               editor.isActive('heading', { level: 3 })
-                ? 'bg-[#1F2432] text-[#EF4444]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+                ? 'bg-[#1F2432] text-fg-accent'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432]'
             }`}
           >
             <Heading3 className="w-3.5 h-3.5" />
@@ -94,8 +94,8 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             title="Negrito [Ctrl+B]"
             className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold transition-colors text-xs ${
               editor.isActive('bold')
-                ? 'bg-[#1F2432] text-[#EF4444]'
-                : 'text-[#F8FAFC] hover:bg-[#1F2432]'
+                ? 'bg-[#1F2432] text-fg-accent'
+                : 'text-fg-primary hover:bg-[#1F2432]'
             }`}
           >
             <Bold className="w-3.5 h-3.5" />
@@ -104,10 +104,10 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             type="button"
             onClick={() => editor.chain().focus().toggleItalic().run()}
             title="Itálico [Ctrl+I]"
-            className={`w-7 h-7 rounded-lg flex items-center justify-center italic transition-colors text-xs font-serif ${
+            className={`w-7 h-7 rounded-lg flex items-center justify-center italic transition-colors text-xs font-sans ${
               editor.isActive('italic')
-                ? 'bg-[#1F2432] text-[#EF4444]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+                ? 'bg-[#1F2432] text-fg-accent'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432]'
             }`}
           >
             <Italic className="w-3.5 h-3.5" />
@@ -118,8 +118,8 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             title="Sublinhado [Ctrl+U]"
             className={`w-7 h-7 rounded-lg flex items-center justify-center underline transition-colors text-xs ${
               editor.isActive('underline')
-                ? 'bg-[#1F2432] text-[#EF4444]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+                ? 'bg-[#1F2432] text-fg-accent'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432]'
             }`}
           >
             <UnderlineIcon className="w-3.5 h-3.5" />
@@ -136,8 +136,8 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             title="Alinhar à Esquerda"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
               editor.isActive({ textAlign: 'left' })
-                ? 'bg-[#1F2432] text-[#EF4444]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+                ? 'bg-[#1F2432] text-fg-accent'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432]'
             }`}
           >
             <AlignLeft className="w-3.5 h-3.5" />
@@ -148,8 +148,8 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             title="Centralizar para Leitura de Palco"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
               editor.isActive({ textAlign: 'center' })
-                ? 'bg-[#1F2432] text-[#EF4444]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+                ? 'bg-[#1F2432] text-fg-accent'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432]'
             }`}
           >
             <AlignCenter className="w-3.5 h-3.5" />
@@ -160,8 +160,8 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             title="Alinhar à Direita"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
               editor.isActive({ textAlign: 'right' })
-                ? 'bg-[#1F2432] text-[#EF4444]'
-                : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432]'
+                ? 'bg-[#1F2432] text-fg-accent'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432]'
             }`}
           >
             <AlignRight className="w-3.5 h-3.5" />
@@ -174,7 +174,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
         <button
           type="button"
           onClick={() => editor.chain().focus().setHardBreak().run()}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#12151D] text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432] transition-colors text-xs font-semibold border border-[#282E3E]"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#12151D] text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432] transition-colors text-xs font-semibold border border-[#282E3E]"
           title="Quebra de Linha [Shift+Enter]"
         >
           <WrapText className="w-3.5 h-3.5" />
@@ -190,7 +190,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             onClick={() => editor.chain().focus().undo().run()}
             disabled={!editor.can().undo()}
             title="Desfazer [Ctrl+Z]"
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432] disabled:opacity-30 disabled:hover:bg-transparent transition-colors text-xs"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432] disabled:opacity-30 disabled:hover:bg-transparent transition-colors text-xs"
           >
             <Undo className="w-3.5 h-3.5" />
           </button>
@@ -199,7 +199,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
             onClick={() => editor.chain().focus().redo().run()}
             disabled={!editor.can().redo()}
             title="Refazer [Ctrl+Y]"
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432] disabled:opacity-30 disabled:hover:bg-transparent transition-colors text-xs"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432] disabled:opacity-30 disabled:hover:bg-transparent transition-colors text-xs"
           >
             <Redo className="w-3.5 h-3.5" />
           </button>
@@ -208,14 +208,14 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
 
       {/* Estatísticas (Palavras e Tempo Estimado) */}
       {showStats && (
-        <div className="flex items-center gap-3 font-mono text-xs text-[#94A3B8] ml-auto">
+        <div className="flex items-center gap-3 font-mono text-xs text-fg-secondary ml-auto">
           <span>
-            <strong className="text-[#FACC15] tabular-nums">{wordCount}</strong>{' '}
+            <strong className="text-fg-accent-warm tabular-nums">{wordCount}</strong>{' '}
             palavras
           </span>
           <span>·</span>
           <span>
-            ~<strong className="text-[#FACC15] tabular-nums">{estMin}</strong> min
+            ~<strong className="text-fg-accent-warm tabular-nums">{estMin}</strong> min
           </span>
         </div>
       )}
@@ -283,7 +283,7 @@ export const TipTapEditor = ({
     editorProps: {
       attributes: {
         class:
-          'min-h-[380px] w-full rounded-2xl bg-[#0C0E14] p-6 text-base sm:text-lg text-[#F8FAFC] leading-relaxed outline-none focus:ring-1 focus:ring-[#EF4444]/60 transition-colors select-text border border-[#282E3E] font-normal shadow-inner focus:outline-none',
+          'min-h-[380px] w-full rounded-2xl bg-canvas p-6 text-base sm:text-lg text-fg-primary leading-relaxed  focus:ring-1 focus:ring-[#EF4444]/60 transition-colors select-text border border-[#282E3E] font-normal shadow-inner ',
         spellcheck: 'false',
       },
     },
@@ -334,10 +334,10 @@ export const TipTapEditor = ({
 
       <div className="bg-[#151821] rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col gap-3 border border-[#282E3E]">
         <div className="flex items-center justify-between pb-2 border-b border-[#282E3E]">
-          <span className="text-[10px] uppercase tracking-wider text-[#64748B] font-bold">
+          <span className="text-micro   text-fg-muted font-bold">
             Corpo do Texto do Teleprompter
           </span>
-          <span className="text-[11px] text-[#64748B]">
+          <span className="text-label text-fg-muted">
             Parágrafos divididos automaticamente em blocos na rolagem
           </span>
         </div>

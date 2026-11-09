@@ -497,7 +497,7 @@ export default function TeleprompterView({
   // "Pronto para iniciar" antes do primeiro Play e "Aguardando fala" quando a
   // IA está ligada mas o apresentador ainda não começou a falar.
   const statusLabel = improviseState
-    ? "Improviso Detectado"
+    ? "Improviso detectado"
     : isPlaying && isListening && !lastSpeechAt
       ? "Aguardando fala"
       : isPlaying && isListening && lastSpeechAt && !pauseReason
@@ -531,21 +531,21 @@ export default function TeleprompterView({
         {/* Left: Title & Execution Identity */}
         <div className="flex items-center gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-[#1F2432] border border-[#2D3546] flex items-center justify-center shrink-0">
-            <Radio className="w-5 h-5 text-[#EF4444]" />
+            <Radio className="w-5 h-5 text-fg-accent" />
           </div>
 
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-[#EF4444] uppercase tracking-widest font-bold">
+              <span className="text-micro text-fg-accent   font-bold">
                 Ao Vivo no Estúdio
               </span>
-              <span className="text-[10px] text-[#64748B]">·</span>
-              <span className="text-[10px] text-[#94A3B8] font-mono">
+              <span className="text-micro text-fg-muted">·</span>
+              <span className="text-micro text-fg-secondary font-mono">
                 {blocks.length} blocos · {totalWords} palavras
               </span>
             </div>
 
-            <h1 className="text-lg sm:text-xl font-bold text-[#F8FAFC] tracking-tight truncate max-w-md sm:max-w-xl">
+            <h1 className="text-lg sm:text-xl font-bold text-fg-primary  truncate max-w-md sm:max-w-xl">
               {script.titulo || script.title || "Apresentação de Abertura"}
             </h1>
           </div>
@@ -555,10 +555,10 @@ export default function TeleprompterView({
         <div
           className={`flex items-center gap-2.5 px-4 py-2 rounded-2xl border transition-all ${
             improviseState
-              ? "bg-[#EF4444]/15 border-[#EF4444] text-[#F8FAFC] shadow-lg shadow-[#EF4444]/20"
+              ? "bg-[#EF4444]/15 border-[#EF4444] text-fg-primary shadow-lg shadow-[#EF4444]/20"
               : isPlaying
-                ? "bg-[#181C26] border-[#2D3546] text-[#F8FAFC]"
-                : "bg-[#181C26] border-[#FACC15]/40 text-[#FACC15]"
+                ? "bg-[#181C26] border-[#2D3546] text-fg-primary"
+                : "bg-[#181C26] border-[#FACC15]/40 text-fg-accent-warm"
           }`}
         >
           <span
@@ -573,10 +573,10 @@ export default function TeleprompterView({
 
           <div className="flex items-center gap-2 text-xs font-semibold">
             <span>{statusLabel}</span>
-            <span className="text-[#94A3B8] text-[11px] font-normal hidden sm:inline">
+            <span className="text-fg-secondary text-label font-normal hidden sm:inline">
               {statusLabel === "Sincronizado" ? (
-                <span className="flex items-center gap-1 text-[#94A3B8]">
-                  <ArrowUp className="w-3 h-3 text-[#EF4444] animate-bounce" />
+                <span className="flex items-center gap-1 text-fg-secondary">
+                  <ArrowUp className="w-3 h-3 text-fg-accent animate-bounce" />
                   {statusDescription}
                 </span>
               ) : (
@@ -585,7 +585,7 @@ export default function TeleprompterView({
             </span>
           </div>
 
-          <Volume2 className="w-4 h-4 ml-1 text-[#EF4444]" />
+          <Volume2 className="w-4 h-4 ml-1 text-fg-accent" />
         </div>
 
         {/* Right: Quick Play/Pause & End Presentation Action */}
@@ -603,13 +603,13 @@ export default function TeleprompterView({
             aria-pressed={isPlaying}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 ${
               isPlaying
-                ? "bg-[#1F2432] text-[#F8FAFC] hover:bg-[#282E3E] border border-[#2D3546]"
-                : "bg-[#FACC15] text-[#0C0E14] hover:bg-[#EAB308]"
+                ? "bg-[#1F2432] text-fg-primary hover:bg-[#282E3E] border border-[#2D3546]"
+                : "bg-[#FACC15] text-fg-on-accent hover:bg-[#EAB308]"
             }`}
           >
             {isPlaying ? (
               <>
-                <Pause className="w-3.5 h-3.5 text-[#EF4444]" />
+                <Pause className="w-3.5 h-3.5 text-fg-accent" />
                 <span>Pausar</span>
               </>
             ) : (
@@ -624,17 +624,17 @@ export default function TeleprompterView({
               agora com ícone + rótulo, ao lado de Play e Encerrar. */}
           <button
             onClick={restartScript}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1F2432] text-[#94A3B8] hover:bg-[#282E3E] hover:text-[#FFFFFF] transition-all text-xs font-semibold border border-[#2D3546] active:scale-95"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1F2432] text-fg-secondary hover:bg-[#282E3E] hover:text-fg-primary transition-all text-xs font-semibold border border-[#2D3546] active:scale-95"
             title="Reiniciar o roteiro do início"
             aria-label="Reiniciar roteiro"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#EF4444]" />
+            <RotateCcw className="w-3.5 h-3.5 text-fg-accent" />
             <span>Reiniciar</span>
           </button>
 
           <button
             onClick={onEndPresentation}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1F2432] text-[#94A3B8] hover:bg-[#EF4444] hover:text-[#FFFFFF] transition-all text-xs font-semibold border border-[#2D3546]"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1F2432] text-fg-secondary hover:bg-[#EF4444] hover:text-fg-on-accent transition-all text-xs font-semibold border border-[#2D3546]"
             title="Concluir apresentação e voltar para roteiros"
           >
             <StopCircle className="w-3.5 h-3.5" />
@@ -644,7 +644,7 @@ export default function TeleprompterView({
       </div>
 
       {/* Main Immersive Teleprompter Viewport Canvas */}
-      <div className="relative flex flex-col bg-[#07080B] rounded-3xl overflow-hidden shadow-2xl border border-[#282E3E] min-h-[580px] h-[670px]">
+      <div className="relative flex flex-col bg-reader rounded-3xl overflow-hidden shadow-2xl border border-[#282E3E] min-h-[580px] h-[670px]">
         {/* Viewport Top HUD Strip */}
         <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-6 py-2.5 bg-[#12151D]/90 backdrop-blur-xl border-b border-[#282E3E] select-none">
           <div className="flex items-center gap-3">
@@ -652,29 +652,29 @@ export default function TeleprompterView({
               onClick={toggleMicrophone}
               className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-xl font-bold transition-all border ${
                 isListening
-                  ? "bg-[#EF4444]/20 border-[#EF4444] text-[#EF4444]"
-                  : "bg-[#181C26] border-[#2D3546] text-[#94A3B8] hover:text-[#FFFFFF]"
+                  ? "bg-[#EF4444]/20 border-[#EF4444] text-fg-accent"
+                  : "bg-[#181C26] border-[#2D3546] text-fg-secondary hover:text-fg-primary"
               }`}
               title="Ativar/Desativar microfone da IA"
             >
               {isListening ? (
                 <>
-                  <Mic className="w-3.5 h-3.5 text-[#EF4444]" />
-                  <span>IA CONECTADA</span>
+                  <Mic className="w-3.5 h-3.5 text-fg-accent" />
+                  <span>IA conectada</span>
                 </>
               ) : (
                 <>
-                  <MicOff className="w-3.5 h-3.5 text-[#64748B]" />
-                  <span>IA DESLIGADA</span>
+                  <MicOff className="w-3.5 h-3.5 text-fg-muted" />
+                  <span>IA desligada</span>
                 </>
               )}
             </button>
 
-            <span className="text-[#2D3546]">|</span>
+            <span className="text-fg-muted">|</span>
 
             <div className="flex items-center gap-1 font-mono text-xs">
-              <span className="text-[#64748B]">Latência:</span>
-              <span className="font-bold text-[#FACC15] tabular-nums">
+              <span className="text-fg-muted">Latência:</span>
+              <span className="font-bold text-fg-accent-warm tabular-nums">
                 {latencyMs} ms
               </span>
             </div>
@@ -684,7 +684,7 @@ export default function TeleprompterView({
         {/* Central Eye-Guide Line (Fixed Camera focal point) */}
         <div className="absolute top-1/2 left-0 right-0 -translate-y-1/2 pointer-events-none z-20 flex items-center px-6">
           <div className="h-[2px] w-full bg-[#FACC15]/40 rounded-full shadow-[0_0_12px_rgba(250,204,21,0.5)]" />
-          <span className="ml-3 px-3 py-1 rounded-xl bg-[#151821] border border-[#FACC15]/40 font-mono text-[10px] text-[#FACC15] font-bold uppercase tracking-widest whitespace-nowrap shadow-xl">
+          <span className="ml-3 px-3 py-1 rounded-xl bg-[#151821] border border-[#FACC15]/40 font-mono text-label text-fg-accent-warm font-medium whitespace-nowrap shadow-xl">
             Linha-Guia dos Olhos · Ponto Focal
           </span>
         </div>
@@ -692,7 +692,7 @@ export default function TeleprompterView({
         {/* Prompter Reader Viewport */}
         <div
           ref={viewportRef}
-          className="relative flex-1 overflow-y-auto px-6 sm:px-16 md:px-24 py-40 select-none scroll-smooth bg-[#07080B]"
+          className="relative flex-1 overflow-y-auto px-6 sm:px-16 md:px-24 py-40 select-none scroll-smooth bg-reader"
         >
           <div className="flex flex-col gap-10 max-w-3xl mx-auto">
             {blocks.map((block, index) => {
@@ -732,42 +732,44 @@ export default function TeleprompterView({
                 >
                   {isActive && (
                     <div className="flex items-center justify-between mb-3 border-b border-[#282E3E] pb-2.5">
-                      <span className="text-[11px] uppercase tracking-wider text-[#EF4444] font-bold flex items-center gap-1.5">
+                      <span className="text-label   text-fg-accent font-bold flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-[#EF4444] animate-ping" />
                         {statusLabel}
                       </span>
 
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] text-[#FACC15] font-bold tabular-nums">
+                        <span className="font-mono text-label text-fg-accent-warm font-bold tabular-nums">
                           Precisão: {speechAccuracy}
                         </span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-lg bg-[#1F2432] text-[#94A3B8] font-mono border border-[#2D3546]">
+                        <span className="text-micro px-2 py-0.5 rounded-lg bg-[#1F2432] text-fg-secondary font-mono border border-[#2D3546]">
                           {activeWordIndex}/{block.words.length} palavras
                         </span>
                       </div>
                     </div>
                   )}
 
-                  <p className="text-[28px] sm:text-[34px] md:text-[38px] leading-snug tracking-tight font-medium text-[#F8FAFC]">
+                  <p className="prompter-script prompter-script--admin">
                     {isActive ? (
                       <>
                         {spokenWords.length > 0 && (
-                          <span className="text-[#94A3B8]">
+                          <span className="text-fg-secondary">
                             {spokenWords.join(" ")} {" "}
                           </span>
                         )}
                         {currentWord && (
-                          <span className="font-bold">{currentWord}</span>
+                          <span className="font-bold text-fg-accent-warm">
+                            {currentWord}
+                          </span>
                         )}
                         {remainingWords.length > 0 && (
-                          <span className="text-[#FFFFFF] font-semibold">
+                          <span className="text-fg-primary font-semibold">
                             {" "}
                             {remainingWords.join(" ")}
                           </span>
                         )}
                       </>
                     ) : (
-                      <span className="text-[#94A3B8] hover:text-[#FFFFFF] transition-colors">
+                      <span className="text-fg-secondary hover:text-fg-primary transition-colors">
                         {block.text}
                       </span>
                     )}
@@ -776,7 +778,7 @@ export default function TeleprompterView({
               );
             })}
 
-            <div className="h-44 flex items-center justify-center text-xs text-[#64748B] uppercase tracking-widest font-mono">
+            <div className="h-44 flex items-center justify-center text-xs text-fg-muted   font-mono">
               Fim do Roteiro · ORATO Estúdio
             </div>
           </div>
@@ -787,23 +789,23 @@ export default function TeleprompterView({
             fica centralizada de verdade (não depende da largura dos vizinhos). */}
         <div className="relative z-20 grid grid-cols-1 sm:grid-cols-3 items-center justify-items-center px-6 py-3 bg-[#12151D]/95 backdrop-blur-xl border-t border-[#282E3E] gap-3">
           <div className="flex items-center gap-3 bg-[#181C26] px-4 py-1.5 rounded-2xl border border-[#282E3E] sm:col-start-2 sm:justify-self-center">
-            <span className="text-[11px] text-[#94A3B8] uppercase tracking-wider flex items-center gap-1.5 font-bold">
-              <Sliders className="w-3.5 h-3.5 text-[#EF4444]" /> Cadência
+            <span className="text-label text-fg-secondary   flex items-center gap-1.5 font-bold">
+              <Sliders className="w-3.5 h-3.5 text-fg-accent" /> Cadência
             </span>
 
             <div className="flex items-center gap-1">
               <button
                 onClick={() => changeSpeed(-10)}
-                className="w-6 h-6 flex items-center justify-center rounded-lg bg-[#1F2432] text-[#F8FAFC] text-xs font-bold hover:bg-[#282E3E] border border-[#2D3546]"
+                className="w-6 h-6 flex items-center justify-center rounded-lg bg-[#1F2432] text-fg-primary text-xs font-bold hover:bg-[#282E3E] border border-[#2D3546]"
               >
                 -
               </button>
-              <span className="font-mono text-xs text-[#FACC15] px-2 font-bold min-w-[70px] text-center tabular-nums">
+              <span className="font-mono text-xs text-fg-accent-warm px-2 font-bold min-w-[70px] text-center tabular-nums">
                 {wpm} WPM
               </span>
               <button
                 onClick={() => changeSpeed(10)}
-                className="w-6 h-6 flex items-center justify-center rounded-lg bg-[#1F2432] text-[#F8FAFC] text-xs font-bold hover:bg-[#282E3E] border border-[#2D3546]"
+                className="w-6 h-6 flex items-center justify-center rounded-lg bg-[#1F2432] text-fg-primary text-xs font-bold hover:bg-[#282E3E] border border-[#2D3546]"
               >
                 +
               </button>

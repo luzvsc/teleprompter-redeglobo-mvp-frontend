@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -35,6 +35,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
         <div className="flex items-center bg-[#12151D] p-1 rounded-xl border border-[#282E3E]">
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().setParagraph().run()}
             title="Parágrafo normal"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors text-xs ${
@@ -48,6 +49,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
           </button>
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
             title="Título 1 (H1)"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors text-xs ${
@@ -60,6 +62,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
           </button>
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
             title="Título 2 (H2)"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors text-xs ${
@@ -72,6 +75,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
           </button>
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
             title="Título 3 (H3)"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors text-xs ${
@@ -90,6 +94,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
         <div className="flex items-center bg-[#12151D] p-1 rounded-xl border border-[#282E3E]">
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().toggleBold().run()}
             title="Negrito [Ctrl+B]"
             className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold transition-colors text-xs ${
@@ -102,6 +107,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
           </button>
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().toggleItalic().run()}
             title="Itálico [Ctrl+I]"
             className={`w-7 h-7 rounded-lg flex items-center justify-center italic transition-colors text-xs font-serif ${
@@ -114,6 +120,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
           </button>
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().toggleUnderline().run()}
             title="Sublinhado [Ctrl+U]"
             className={`w-7 h-7 rounded-lg flex items-center justify-center underline transition-colors text-xs ${
@@ -132,6 +139,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
         <div className="flex items-center bg-[#12151D] p-1 rounded-xl border border-[#282E3E]">
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().setTextAlign('left').run()}
             title="Alinhar à Esquerda"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
@@ -144,6 +152,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
           </button>
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().setTextAlign('center').run()}
             title="Centralizar para Leitura de Palco"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
@@ -156,6 +165,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
           </button>
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().setTextAlign('right').run()}
             title="Alinhar à Direita"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
@@ -173,6 +183,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
         {/* Quebra de Linha / Hard Break */}
         <button
           type="button"
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => editor.chain().focus().setHardBreak().run()}
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#12151D] text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1F2432] transition-colors text-xs font-semibold border border-[#282E3E]"
           title="Quebra de Linha [Shift+Enter]"
@@ -187,6 +198,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
         <div className="flex items-center bg-[#12151D] p-1 rounded-xl border border-[#282E3E]">
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().undo().run()}
             disabled={!editor.can().undo()}
             title="Desfazer [Ctrl+Z]"
@@ -196,6 +208,7 @@ const TipTapToolbar = ({ editor, showStats = true, wordCount = 0 }) => {
           </button>
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().redo().run()}
             disabled={!editor.can().redo()}
             title="Refazer [Ctrl+Y]"
@@ -256,6 +269,13 @@ export const TipTapEditor = ({
     return clean.split(/\s+/).filter(Boolean).length;
   };
 
+  // Guarda o último HTML emitido pelo próprio editor. Assim conseguimos
+  // diferenciar o "eco" do nosso onChange (que vem do componente pai) de uma
+  // alteração externa real (ex.: trocar de roteiro). Sem isso, o efeito de
+  // sincronização podia reaplicar o conteúdo vindo do backend depois de um
+  // salvamento e apagar negrito/itálico/alinhamentos feitos no editor.
+  const lastEmittedHtmlRef = useRef(value || '');
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -280,6 +300,9 @@ export const TipTapEditor = ({
     ],
     content: value || '',
     editable,
+    // Mantém a toolbar (negrito/itálico/alinhamento) sincronizada com a
+    // seleção/cursor do usuário, inclusive ao apenas clicar em um trecho.
+    shouldRerenderOnTransaction: true,
     editorProps: {
       attributes: {
         class:
@@ -289,6 +312,7 @@ export const TipTapEditor = ({
     },
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
+      lastEmittedHtmlRef.current = html;
       // Separação em blocos com quebra de linha para o teleprompter consumir
       const text = editor.getText({ blockSeparator: '\n\n' });
       const wordCount = calculateWords(text);
@@ -304,13 +328,25 @@ export const TipTapEditor = ({
     },
   });
 
-  // Sincroniza alterações externas do prop `value` sem resetar desnecessariamente o cursor
+  // Sincroniza alterações externas do prop `value` sem resetar desnecessariamente o cursor.
+  // A comparação com `lastEmittedHtmlRef` evita reaplicar o conteúdo que o próprio
+  // editor acabou de emitir (o que acontece a cada tecla, pois o pai controla o valor).
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed || value === undefined) return;
+
+    const nextValue = value || '';
+    if (nextValue === lastEmittedHtmlRef.current) return;
+
     const currentHtml = editor.getHTML();
-    if (value !== undefined && value !== currentHtml) {
-      editor.commands.setContent(value || '', false);
+    if (nextValue === currentHtml) {
+      lastEmittedHtmlRef.current = nextValue;
+      return;
     }
+
+    // `emitUpdate: false` impede que o setContent dispare um novo onChange e
+    // sobrescreva o estado do pai com o conteúdo recebido do backend.
+    editor.commands.setContent(nextValue, { emitUpdate: false });
+    lastEmittedHtmlRef.current = nextValue;
   }, [value, editor]);
 
   // Atualiza estado de edição quando a prop `editable` mudar

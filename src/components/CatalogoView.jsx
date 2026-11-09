@@ -1,7 +1,4 @@
 import { LayoutGrid, Tv, Radio } from "lucide-react";
-// [TASK CATÁLOGO] Massa de demonstração movida para services/, compartilhada
-// com o catalogoApi.js (fallback quando a API está indisponível).
-import { MOCK_PRODUCTS } from "../services/catalogoMock";
 
 /**
  * Aba "Catálogo & Parâmetros" — Visão geral dos produtos.
@@ -9,9 +6,8 @@ import { MOCK_PRODUCTS } from "../services/catalogoMock";
  * Editoria / Praça e Status.
  *
  * DADOS: recebidos por prop `products`. O App.jsx alimenta essa prop com
- * `fetchProducts()` (services/catalogoApi.js), que já tem fallback: usa a API
- * REST e, se ela não responder, cai no cache local e por fim no MOCK_PRODUCTS.
- * Se a prop não for passada, o componente continua funcionando sozinho.
+ * `fetchProducts()` (services/catalogoApi.js), que usa a API REST e, se ela
+ * não responder, cai no cache local real. Sem dados reais, a lista fica vazia.
  */
 
 const STATUS_STYLES = {
@@ -45,7 +41,7 @@ const STATUS_STYLES = {
 };
 
 
-export default function CatalogoView({ products = MOCK_PRODUCTS }) {
+export default function CatalogoView({ products = [] }) {
   const aoVivo = products.filter((p) => p.status === "AO VIVO").length;
 
   return (
@@ -191,8 +187,7 @@ export default function CatalogoView({ products = MOCK_PRODUCTS }) {
   );
 }
 
-/* PONTO DE INTEGRAÇÃO (próxima task, não implementado aqui):
- * substituir `products = MOCK_PRODUCTS` por um estado alimentado por
- * fetchCatalogo() em src/services/catalogoApi.js, seguindo o mesmo padrão
- * de fallback em localStorage já usado em scriptsApi.js.
+/* DADOS REAIS: `products` é alimentado no App.jsx por fetchProducts()
+ * (src/services/catalogoApi.js), com cache local real em localStorage.
+ * Sem resposta da API e sem cache, a lista permanece vazia.
  */

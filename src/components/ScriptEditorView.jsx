@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   ChevronRight,
   Trash2,
@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { TipTapEditor } from "./TipTapEditor";
 import { createProduto, fetchProdutos } from "../services/scriptsApi";
+import { parseScriptToBlocks } from "../utils/scriptParser";
 
 export const ScriptEditorView = ({
   script,
@@ -28,6 +29,7 @@ export const ScriptEditorView = ({
   const [isCreatingProduct, setIsCreatingProduct] = useState(false);
 
   // Estados dos Campos do Roteiro (Mapeados para o Schema do Mongoose)
+  const [currentId, setCurrentId] = useState(script?._id || script?.id || null);
   const [titulo, setTitulo] = useState(script?.titulo || script?.title || "");
   const [produtoId, setProdutoId] = useState(
     script?.produto?._id || script?.produto || "",
@@ -51,6 +53,12 @@ export const ScriptEditorView = ({
     // Bloco inicial vazio se for um roteiro novo
     return [{ localId: Math.random().toString(), retranca: "", lauda: "" }];
   });
+
+  // Observação: os campos acima são inicializados a partir de `script` e o
+  // App remonta este componente (via `key={activeScript._id}`) quando outro
+  // roteiro é selecionado. Não reaplicamos `script` em um efeito para não
+  // sobrescrever as formatações do TipTap com a resposta do backend após
+  // salvar (o que acontecia anteriormente).
 
   // Carrega produtos para o Dropdown
   useEffect(() => {
@@ -123,7 +131,7 @@ export const ScriptEditorView = ({
     );
   };
 
-  const mountPayload = () => {
+  const mountPayload = useCallback(() => {
     // Removemos o localId que era só pro React renderizar as keys corretamente
     const blocosLimpos = blocos.map((b) => ({
       _id: b._id,
@@ -131,8 +139,11 @@ export const ScriptEditorView = ({
       lauda: b.lauda,
     }));
 
+    const effectiveId = currentId || script?._id || script?.id;
+
     return {
-      id: script?.id || script?._id, // Mantém compatibilidade com o update
+      _id: effectiveId,
+      id: effectiveId, // Mantém compatibilidade com o update
       titulo: titulo.trim() || "Roteiro Sem Título",
       blocos: blocosLimpos,
       produtoId: produtoId || null,
@@ -147,17 +158,146 @@ export const ScriptEditorView = ({
       wordCount: totalWords,
       estimatedMinutes: estimatedMinutes,
     };
-  };
+  }, [
+    blocos,
+    currentId,
+    script,
+    titulo,
+    produtoId,
+    status,
+    dataEdicao,
+    turno,
+    totalWords,
+    estimatedMinutes,
+  ]);
 
-  const handleSave = () => {
+  /**
+   * Transmite o roteiro e os blocos formatados para a Segunda Tela em tempo real.
+   *
+   * `resetProgress` é usado apenas ao iniciar uma apresentação (Play). Durante a
+   * edição enviamos somente `script` e `blocks`, para que a 2ª tela atualize as
+   * formatações sem perder o bloco/palavra em que está rolando.
+   */
+  // Canal persistente: mantê-lo aberto evita perder mensagens por fechá-lo
+  // logo após o postMessage (alguns navegadores descartam a entrega nesse caso).
+  const secondScreenChannelRef = useRef(null);
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return undefined;
+    const channel = new BroadcastChannel("orato_hdmi_sync");
+    secondScreenChannelRef.current = channel;
+    return () => {
+      secondScreenChannelRef.current = null;
+      channel.close();
+    };
+  }, []);
+
+  const broadcastToSecondScreen = useCallback((currentScript, { resetProgress = false } = {}) => {
+    try {
+      const parsedBlocks = parseScriptToBlocks(currentScript);
+      const initialState = {
+        script: currentScript,
+        blocks: parsedBlocks,
+        activeBlockIndex: 0,
+        activeWordIndex: 0,
+        isPlaying: false,
+      };
+      const updatePayload = {
+        type: "script-update",
+        script: currentScript,
+        blocks: parsedBlocks,
+        updatedAt: Date.now(),
+      };
+
+      // Mensagem do canal: durante a edição é um patch (sem índices), e o
+      // receptor faz merge preservando a posição atual.
+      const message = resetProgress ? initialState : updatePayload;
+
+      if (secondScreenChannelRef.current) {
+        secondScreenChannelRef.current.postMessage(message);
+      } else if (typeof BroadcastChannel !== "undefined") {
+        // Fallback caso o canal persistente ainda não tenha sido criado.
+        const channel = new BroadcastChannel("orato_hdmi_sync");
+        channel.postMessage(message);
+        channel.close();
+      }
+
+      // Fallback via localStorage: dispara o evento `storage` em outras
+      // janelas/abas da mesma origem, mesmo que o BroadcastChannel falhe.
+      localStorage.setItem(
+        "orato_hdmi_script_update",
+        JSON.stringify(updatePayload),
+      );
+      // Estado completo para quando a 2ª tela for aberta em uma nova janela.
+      localStorage.setItem(
+        "orato_hdmi_initial_state",
+        JSON.stringify(initialState),
+      );
+      localStorage.setItem(
+        "orato_active_presenter_script",
+        JSON.stringify(currentScript),
+      );
+    } catch (err) {
+      console.warn("Erro ao transmitir para a 2ª tela:", err);
+    }
+  }, []);
+
+  // Transmite para a 2ª Tela em tempo real enquanto edita (com debounce de 250ms).
+  // Inclui todas as propriedades que compõem o roteiro para que alterações de
+  // formatação no TipTap cheguem imediatamente à segunda tela.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      broadcastToSecondScreen(mountPayload());
+    }, 250);
+
+    return () => clearTimeout(timer);
+    // `mountPayload` muda sempre que algum campo do roteiro/blocos mudar
+    // (inclusive a lauda HTML alterada pelo TipTap).
+  }, [mountPayload, broadcastToSecondScreen]);
+
+  const handleSave = async () => {
     const payload = mountPayload();
-    onSave(payload);
+    const saved = await onSave(payload);
     setIsSavedFeedback(true);
     setTimeout(() => setIsSavedFeedback(false), 2000);
+
+    const effectiveId = saved?._id || saved?.id || payload._id || currentId;
+    if (effectiveId) {
+      setCurrentId(effectiveId);
+    }
+
+    // [FIX TIPTAP] O backend pode devolver o HTML normalizado (sem classes ou
+    // com whitespace diferente). Não sobrescrevemos a lauda local: adotamos
+    // apenas os `_id` dos blocos salvos. Assim as formatações do editor são
+    // preservadas e continuam sendo transmitidas para a segunda tela.
+    const savedBlockIds = Array.isArray(saved?.blocos) ? saved.blocos : [];
+    if (savedBlockIds.length > 0) {
+      setBlocos((prev) =>
+        prev.map((bloco, index) => ({
+          ...bloco,
+          _id: savedBlockIds[index]?._id || bloco._id,
+        })),
+      );
+    }
+
+    // Transmite o conteúdo LOCAL (com a formatação do TipTap), enriquecido
+    // com os dados oficiais do backend.
+    const mergedScript = {
+      ...payload,
+      ...(saved || {}),
+      _id: effectiveId,
+      id: effectiveId,
+      blocos: payload.blocos.map((bloco, index) => ({
+        ...bloco,
+        _id: savedBlockIds[index]?._id || bloco._id,
+      })),
+    };
+
+    broadcastToSecondScreen(mergedScript);
   };
 
   const handleLaunch = () => {
     const payload = mountPayload();
+    broadcastToSecondScreen(payload, { resetProgress: true });
     onStartPresentation(payload);
   };
 

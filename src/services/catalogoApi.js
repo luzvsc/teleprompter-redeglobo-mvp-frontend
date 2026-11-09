@@ -1,16 +1,10 @@
 /**
  * [TASK CATÁLOGO] Camada de acesso ao catálogo de produtos (model Product).
  *
- * Segue o mesmo padrão de resiliência do scriptsApi.js: tenta a API REST e, se
- * o backend não responder, devolve o último resultado em cache (localStorage).
- * Assim a aba de controle nunca abre vazia durante uma demonstração.
+ * Tenta a API REST e, se o backend não responder, devolve o último resultado
+ * real em cache (localStorage). Não há dados de demonstração: quando não há
+ * cache válido, a lista retorna vazia.
  */
-
-// [TASK CATÁLOGO] Último recurso da cadeia de fallback (modo demonstração).
-// Reexportado para o App.jsx inicializar a tela já populada.
-import { MOCK_PRODUCTS } from './catalogoMock';
-
-export { MOCK_PRODUCTS };
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -60,7 +54,7 @@ export const toProductViewModel = (doc = {}) => ({
 });
 
 // Retorna null quando não há cache — assim o fetchProducts consegue
-// diferenciar "cache vazio" de "cache inexistente" antes de cair no mock.
+// diferenciar "cache vazio" de "cache inexistente".
 const readCache = () => {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
@@ -109,8 +103,8 @@ export async function fetchProducts() {
     const cached = readCache();
     if (cached) return cached;
 
-    // Sem API e sem cache: mantém a aba populada para demonstração.
-    console.warn('[catalogoApi] Sem cache local. Exibindo dados de demonstração.');
-    return MOCK_PRODUCTS;
+    // Sem API e sem cache real: não inventa dados.
+    console.warn('[catalogoApi] API indisponível e sem cache local.');
+    return [];
   }
 }

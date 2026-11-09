@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   Activity,
   Zap,
@@ -8,32 +8,17 @@ import {
   Cpu,
 } from 'lucide-react';
 
+// Nenhuma métrica é inventada aqui. Os valores começam vazios e devem ser
+// preenchidos por uma fonte real (telemetria/backend) quando disponível.
 export const AiMonitoringView = () => {
-  const [latency, setLatency] = useState(12);
-  const [accuracy] = useState(99.8);
-  const [currentWpm] = useState(142);
-  const [audioLevel, setAudioLevel] = useState(68);
-  const [logs, setLogs] = useState([
-    { id: 1, time: '14:04:12', event: 'Sincronização 48 kHz iniciada com buffer de 12ms', status: 'ok' },
-    { id: 2, time: '14:04:15', event: 'STT engine carregado: pt-BR modelo neural ultraleve', status: 'ok' },
-    { id: 3, time: '14:04:22', event: 'Cadência do apresentador estabilizada em 140 WPM', status: 'info' },
-    { id: 4, time: '14:04:28', event: 'Alinhamento palavra-por-palavra travado no bloco ativo', status: 'ok' },
-  ]);
+  const [latency] = useState(null);
+  const [accuracy] = useState(null);
+  const [currentWpm] = useState(null);
+  const [audioLevel] = useState(null);
+  const [logs] = useState([]);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setLatency(Math.floor(10 + Math.random() * 4));
-      setAudioLevel(Math.floor(58 + Math.random() * 22));
-    }, 1500);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const addTestLog = (event, status) => {
-    const now = new Date();
-    const timeStr = now.toTimeString().split(' ')[0];
-    setLogs((prev) => [{ id: Date.now(), time: timeStr, event, status }, ...prev.slice(0, 8)]);
-  };
+  const formatMetric = (value, suffix = '') =>
+    value === null || value === undefined ? '—' : `${value}${suffix}`;
 
   return (
     <div className="flex flex-col w-full max-w-7xl mx-auto space-y-6 pb-16">
@@ -67,7 +52,7 @@ export const AiMonitoringView = () => {
           </div>
           <div className="my-2">
             <span className="font-mono text-3xl sm:text-4xl font-extrabold text-[#FACC15] tabular-nums">
-              {latency} ms
+              {formatMetric(latency, ' ms')}
             </span>
           </div>
           <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8] font-medium pt-2 border-t border-[#282E3E]">
@@ -85,7 +70,7 @@ export const AiMonitoringView = () => {
           </div>
           <div className="my-2">
             <span className="font-mono text-3xl sm:text-4xl font-extrabold text-[#F8FAFC] tabular-nums">
-              {accuracy}%
+              {formatMetric(accuracy, '%')}
             </span>
           </div>
           <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8] font-medium pt-2 border-t border-[#282E3E]">
@@ -102,7 +87,7 @@ export const AiMonitoringView = () => {
           </div>
           <div className="my-2">
             <span className="font-mono text-3xl sm:text-4xl font-extrabold text-[#FACC15] tabular-nums">
-              {currentWpm} WPM
+              {formatMetric(currentWpm, ' WPM')}
             </span>
           </div>
           <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8] font-medium pt-2 border-t border-[#282E3E]">
@@ -119,13 +104,18 @@ export const AiMonitoringView = () => {
           </div>
           <div className="my-2 flex items-baseline">
             <span className="font-mono text-3xl sm:text-4xl font-extrabold text-[#F8FAFC] tabular-nums">
-              -{audioLevel} dB
+              {audioLevel === null ? '—' : `-${audioLevel} dB`}
             </span>
           </div>
           <div className="w-full bg-[#12151D] h-2.5 rounded-full overflow-hidden flex border border-[#282E3E] mt-1">
             <div
               className="bg-[#EF4444] h-full transition-all duration-300 shadow-[0_0_8px_#EF4444]"
-              style={{ width: `${Math.min(100, (100 - audioLevel) * 2)}%` }}
+              style={{
+                width:
+                  audioLevel === null
+                    ? '0%'
+                    : `${Math.min(100, (100 - audioLevel) * 2)}%`,
+              }}
             ></div>
           </div>
         </div>
@@ -187,23 +177,18 @@ export const AiMonitoringView = () => {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => addTestLog('Pausa natural detectada: motor aguardando orador', 'info')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-[#181C26] text-[#94A3B8] hover:text-[#FFFFFF] border border-[#282E3E] transition-colors"
-            >
-              Simular Pausa
-            </button>
-            <button
-              onClick={() => addTestLog('Desvio de roteiro detectado (Improviso)', 'warn')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-[#EF4444]/15 text-[#EF4444] hover:bg-[#EF4444]/25 border border-[#EF4444]/30 transition-colors font-semibold"
-            >
-              Simular Desvio
-            </button>
-          </div>
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#181C26] text-[#64748B] font-bold border border-[#2D3546]">
+            SEM EVENTOS
+          </span>
         </div>
 
         <div className="space-y-2 font-mono text-xs">
+          {logs.length === 0 && (
+            <p className="p-4 rounded-2xl bg-[#12151D] border border-[#282E3E] text-[#64748B]">
+              Nenhum evento de telemetria registrado.
+            </p>
+          )}
+
           {logs.map((log) => (
             <div
               key={log.id}

@@ -63,3 +63,19 @@
 .tiptap-editor-wrapper .tiptap em {
   font-style: italic;
 }
+
+/* Alinhamento de Texto dentro do Editor TipTap */
+.tiptap-editor-wrapper .tiptap [style*="text-align: center"],
+.tiptap-editor-wrapper .tiptap .has-text-align-center {
+  text-align: center;
+}
+
+.tiptap-editor-wrapper .tiptap [style*="text-align: right"],
+.tiptap-editor-wrapper .tiptap .has-text-align-right {
+  text-align: right;
+}
+
+.tiptap-editor-wrapper .tiptap [style*="text-align: left"],
+.tiptap-editor-wrapper .tiptap .has-text-align-left {
+  text-align: left;
+}

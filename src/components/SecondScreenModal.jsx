@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   X,
   Maximize2,
@@ -32,13 +32,70 @@ export const SecondScreenModal = ({ isOpen, onClose, script }) => {
     }
   });
 
+  const applyIncomingUpdate = useCallback((incoming) => {
+    if (!incoming || typeof incoming !== "object") return;
+
+    // Mensagens de edição (type: "script-update") trazem apenas `script` e
+    // `blocks`. Fazemos merge para atualizar a formatação sem resetar o
+    // bloco/palavra em que a segunda tela está rolando.
+    setSyncData((previous) => ({ ...previous, ...incoming }));
+  }, []);
+
   useEffect(() => {
     const channel = new BroadcastChannel("orato_hdmi_sync");
-    channel.onmessage = (event) => {
-      setSyncData(event.data);
-    };
+    channel.onmessage = (event) => applyIncomingUpdate(event.data);
     return () => channel.close();
-  }, []);
+  }, [applyIncomingUpdate]);
+
+  // Fallback para o BroadcastChannel: o editor também grava o patch de edição
+  // no localStorage, que dispara `storage` em outras janelas/abas.
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key !== "orato_hdmi_script_update" || !event.newValue) return;
+
+      try {
+        applyIncomingUpdate(JSON.parse(event.newValue));
+      } catch (err) {
+        console.warn("Erro ao ler atualização da 2ª tela:", err);
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [applyIncomingUpdate]);
+
+  // Fallback final: consulta periódica do localStorage. Garante que a 2ª tela
+  // receba a edição mesmo quando o BroadcastChannel/evento `storage` não
+  // entregam a mensagem (popup antigo, cache do PWA, navegador restritivo...).
+  const lastAppliedUpdateRef = useRef(null);
+  useEffect(() => {
+    const readLatestUpdate = () => {
+      try {
+        const raw = localStorage.getItem("orato_hdmi_script_update");
+        if (!raw) return;
+
+        const parsed = JSON.parse(raw);
+        const stamp = parsed?.updatedAt ?? raw;
+        if (stamp === lastAppliedUpdateRef.current) return;
+
+        lastAppliedUpdateRef.current = stamp;
+        applyIncomingUpdate(parsed);
+      } catch (err) {
+        console.warn("Erro ao consultar atualização da 2ª tela:", err);
+      }
+    };
+
+    // Marca o estado atual como já aplicado (evita reaplicar dado antigo).
+    try {
+      const raw = localStorage.getItem("orato_hdmi_script_update");
+      if (raw) lastAppliedUpdateRef.current = JSON.parse(raw)?.updatedAt ?? raw;
+    } catch {
+      // Ignora conteúdo inválido.
+    }
+
+    const interval = window.setInterval(readLatestUpdate, 400);
+    return () => window.clearInterval(interval);
+  }, [applyIncomingUpdate]);
 
   // Obtém os blocos formatados para exibição (usando os transmitidos via HDMI ou extraídos do script)
   const displayBlocks = useMemo(() => {

@@ -35,13 +35,6 @@ const SPEECH_FRESHNESS_MS = 3000;
 // menos "insistência" do botão.
 const PLAY_GRACE_MS = 1200;
 
-const DEFAULT_LINES = [
-  "Senhoras e senhores, sejam bem-vindos à transmissão de lançamento da plataforma ORATO.",
-  "Neste momento demonstramos a tecnologia de teleprompter inteligente de última geração.",
-  "À medida que você fala, o sistema identifica cada palavra em tempo real e rola o texto automaticamente sem precisar de pedal ou operador manual.",
-  "Se você fizer uma pausa ou improvisar, o algoritmo aguarda pacientemente a sua retomada natural.",
-];
-
 // ==========================================
 // [FIX LAUDA] LEITURA DO ROTEIRO NO FORMATO NOVO
 // ==========================================
@@ -56,8 +49,8 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
   const [wpm, setWpm] = useState(140);
   const [activeBlockIndex, setActiveBlockIndex] = useState(0);
   const [activeWordIndex, setActiveWordIndex] = useState(0);
-  const [latencyMs, setLatencyMs] = useState(12);
-  const speechAccuracy = "99.8%";
+  // Sem métricas simuladas: valores reais devem vir da telemetria do motor STT.
+  const [latencyMs] = useState(null);
   const [improviseState, setImproviseState] = useState(false);
   const [pauseReason, setPauseReason] = useState(null);
 
@@ -65,7 +58,7 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
   // SINCRONIZAÇÃO SOCKET.IO (EMISSOR / CONTROLE REMOTO)
   // ==========================================
   // [FIX LAUDA] O identificador do roteiro passou de `id` para `_id`.
-  const scriptId = script._id || script.id || "script-demo-123";
+  const scriptId = script._id || script.id || null;
   const sessionId = "sessao-ao-vivo-1";
   const { isConnected: isSocketConnected, sendCommand } = useTeleprompterSync({
     scriptId,
@@ -127,19 +120,7 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
   // ==========================================
   // PREPARAÇÃO DOS BLOCOS DO ROTEIRO
   // ==========================================
-  const blocks = useMemo(() => {
-    const parsed = parseScriptToBlocks(script);
-    if (parsed.length > 0) return parsed;
-
-    return DEFAULT_LINES.map((text, index) => ({
-      id: index,
-      text,
-      html: `<p>${text}</p>`,
-      textAlign: "",
-      retranca: "",
-      words: text.split(/\s+/).filter(Boolean),
-    }));
-  }, [script]);
+  const blocks = useMemo(() => parseScriptToBlocks(script), [script]);
 
   const scrollToActiveBlock = useCallback((blockIndex, smooth = true) => {
     if (!viewportRef.current) return;
@@ -254,8 +235,6 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
       if (manualPauseRef.current) return;
       // Carência após o Play: não pausa por improviso no primeiro instante.
       if (Date.now() - playStartedAt < PLAY_GRACE_MS) return;
-
-      setLatencyMs(Math.floor(10 + Math.random() * 8));
 
       if (status === "IMPROVISO") {
         setImproviseState(true);
@@ -655,7 +634,7 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
             <div className="flex items-center gap-1 font-mono text-xs">
               <span className="text-[#64748B]">Latência:</span>
               <span className="font-bold text-[#FACC15] tabular-nums">
-                {latencyMs} ms
+                {latencyMs === null ? "—" : `${latencyMs} ms`}
               </span>
             </div>
           </div>
@@ -675,6 +654,17 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
           className="relative flex-1 overflow-y-auto px-6 sm:px-16 md:px-24 py-40 select-none scroll-smooth bg-[#07080B]"
         >
           <div className="flex flex-col gap-10 max-w-3xl mx-auto">
+            {blocks.length === 0 && (
+              <div className="flex flex-col items-center justify-center py-24 text-center">
+                <p className="text-lg font-semibold text-[#94A3B8]">
+                  Nenhum bloco de roteiro
+                </p>
+                <p className="text-sm mt-1 text-[#64748B]">
+                  Adicione conteúdo no Editor para iniciar a apresentação.
+                </p>
+              </div>
+            )}
+
             {blocks.map((block, index) => {
               const isPast = index < activeBlockIndex;
               const isActive = index === activeBlockIndex;
@@ -719,7 +709,7 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
 
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-[11px] text-[#FACC15] font-bold tabular-nums">
-                          Precisão: {speechAccuracy}
+                          Precisão: —
                         </span>
                         <span className="text-[10px] px-2 py-0.5 rounded-lg bg-[#1F2432] text-[#94A3B8] font-mono border border-[#2D3546]">
                           {activeWordIndex}/{block.words.length} palavras

@@ -10,9 +10,8 @@ import { AiMonitoringView } from "./components/AiMonitoringView";
 import { SettingsView } from "./components/SettingsView";
 // [TASK CATÁLOGO] Nova aba de controle: visão geral dos produtos.
 import CatalogoView from "./components/CatalogoView";
-// [TASK CATÁLOGO] Camada de dados do catálogo (API REST com fallback local)
-// e a massa de demonstração usada até a primeira resposta do backend.
-import { fetchProducts, MOCK_PRODUCTS } from "./services/catalogoApi";
+// [TASK CATÁLOGO] Camada de dados do catálogo (API REST com cache local real).
+import { fetchProducts } from "./services/catalogoApi";
 import {
   fetchScripts,
   createScriptApi,
@@ -53,9 +52,9 @@ export default function App() {
     return "catalogo";
   });
 
-  // [TASK CATÁLOGO] Linhas da aba Catálogo. Começa com a massa de demonstração
-  // para a tela nunca abrir vazia e é substituída pela resposta da API.
-  const [products, setProducts] = useState(() => MOCK_PRODUCTS);
+  // [TASK CATÁLOGO] Linhas da aba Catálogo. Começa vazia e é preenchida
+  // exclusivamente pela resposta da API (ou pelo cache real local).
+  const [products, setProducts] = useState([]);
 
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isScreenGalleryOpen, setIsScreenGalleryOpen] = useState(() => {

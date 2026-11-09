@@ -23,7 +23,7 @@ export const ScriptsListView = ({
 
   // Estados dos Filtros
   const [selectedProdutoId, setSelectedProdutoId] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState("Finalizado"); // Default conforme regra
+  const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedData, setSelectedData] = useState(""); // Vazio = Todas as datas
   const [searchTitle, setSearchTitle] = useState("");
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   X,
   Maximize2,
@@ -6,6 +6,7 @@ import {
   FlipHorizontal,
   ExternalLink,
 } from "lucide-react";
+import { parseScriptToBlocks } from "../utils/scriptParser";
 
 export const SecondScreenModal = ({ isOpen, onClose, script }) => {
   const [isMirrored, setIsMirrored] = useState(false);
@@ -15,22 +16,22 @@ export const SecondScreenModal = ({ isOpen, onClose, script }) => {
   const scrollContainerRef = useRef(null);
 
   const defaultSyncData = {
-  script,
-  blocks: [],
-  activeBlockIndex: 0,
-  activeWordIndex: 0,
-  isPlaying: false,
-};
+    script,
+    blocks: [],
+    activeBlockIndex: 0,
+    activeWordIndex: 0,
+    isPlaying: false,
+  };
 
-const [syncData, setSyncData] = useState(() => {
-  try {
-    const saved = localStorage.getItem("orato_hdmi_initial_state");
-    return saved ? JSON.parse(saved) : defaultSyncData;
-  } catch {
-    return defaultSyncData;
-  }
-});
-    
+  const [syncData, setSyncData] = useState(() => {
+    try {
+      const saved = localStorage.getItem("orato_hdmi_initial_state");
+      return saved ? JSON.parse(saved) : defaultSyncData;
+    } catch {
+      return defaultSyncData;
+    }
+  });
+
   useEffect(() => {
     const channel = new BroadcastChannel("orato_hdmi_sync");
     channel.onmessage = (event) => {
@@ -38,6 +39,18 @@ const [syncData, setSyncData] = useState(() => {
     };
     return () => channel.close();
   }, []);
+
+  // Obtém os blocos formatados para exibição (usando os transmitidos via HDMI ou extraídos do script)
+  const displayBlocks = useMemo(() => {
+    if (syncData.blocks && syncData.blocks.length > 0) {
+      return syncData.blocks;
+    }
+    const targetScript = syncData.script || script;
+    if (targetScript) {
+      return parseScriptToBlocks(targetScript);
+    }
+    return [];
+  }, [syncData.blocks, syncData.script, script]);
 
   // =========================================================
   // ROLAGEM NATIVA: Foca exatamente na Micro-Âncora
@@ -66,7 +79,12 @@ const [syncData, setSyncData] = useState(() => {
   }, [syncData.activeBlockIndex, syncData.activeWordIndex]);
 
   const openSeparateWindow = () => {
-    const currentScriptId = syncData.script?.id || script?.id || "";
+    const currentScriptId =
+      syncData.script?._id ||
+      syncData.script?.id ||
+      script?._id ||
+      script?.id ||
+      "";
     window.open(
       `${window.location.origin}/#hdmi-${currentScriptId}`,
       "ORATO_PROMPTER_HDMI",
@@ -88,6 +106,13 @@ const [syncData, setSyncData] = useState(() => {
 
   if (!isOpen && window.location.hash.indexOf("hdmi") === -1) return null;
 
+  const scriptTitle =
+    syncData.script?.titulo ||
+    syncData.script?.title ||
+    script?.titulo ||
+    script?.title ||
+    "Teleprompter HDMI";
+
   return (
     <div
       ref={modalContainerRef}
@@ -99,8 +124,8 @@ const [syncData, setSyncData] = useState(() => {
             <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
             2ª TELA ESPELHO
           </div>
-          <span className="text-sm font-bold text-[#F8FAFC]">
-            {syncData.script?.title || "Teleprompter HDMI"}
+          <span className="text-sm font-bold text-[#F8FAFC] truncate max-w-md">
+            {scriptTitle}
           </span>
         </div>
 
@@ -171,53 +196,58 @@ const [syncData, setSyncData] = useState(() => {
           className="max-w-4xl mx-auto font-medium tracking-tight leading-relaxed text-[#FFFFFF]"
           style={{ fontSize: `${fontSize}px` }}
         >
-          {!syncData.blocks || syncData.blocks.length === 0 ? (
+          {displayBlocks.length === 0 ? (
             <div className="text-center text-[#64748B] text-2xl mt-20 animate-pulse">
               Iniciando sistema de projeção...
             </div>
           ) : (
-            syncData.blocks.map((block, idx) => {
+            displayBlocks.map((block, idx) => {
               const isActive = idx === syncData.activeBlockIndex;
               const isPast = idx < syncData.activeBlockIndex;
-              const spokenWords = isActive
-                ? block.words.slice(0, syncData.activeWordIndex).join(" ")
-                : "";
-              const remainingWords = isActive
-                ? block.words.slice(syncData.activeWordIndex).join(" ")
-                : block.text;
 
               return (
                 <div
-                  key={block.id}
+                  key={block.id ?? idx}
                   id={`hdmi-block-${idx}`}
-                  className={`mb-12 transition-all duration-500 ${isActive ? "opacity-100 scale-105" : isPast ? "opacity-25" : "opacity-40"}`}
+                  className={`mb-12 transition-all duration-500 ${
+                    isActive
+                      ? "opacity-100 scale-105"
+                      : isPast
+                        ? "opacity-25"
+                        : "opacity-40"
+                  }`}
+                  style={{
+                    textAlign: block.textAlign || undefined,
+                  }}
                 >
                   {block.retranca && (
                     <div
-                      className="block w-full mb-1 px-2 py-0.5 bg-white text-black font-medium tracking-tight whitespace-pre-wrap break-words"
+                      className="block w-full mb-1 px-2 py-0.5 bg-white text-black font-medium tracking-tight whitespace-pre-wrap break-words text-left"
                       style={{ fontSize: `${fontSize}px`, lineHeight: "1.375" }}
                     >
                       {block.retranca}
                     </div>
                   )}
-                  {isActive ? (
-                    <>
-                      <span>{spokenWords}</span>
-                      {/* MICRO-ÂNCORA: Fica exatamente onde a leitura está no momento */}
-                      <span
-                        id={`hdmi-mark-${idx}`}
-                        style={{
-                          display: "inline-block",
-                          width: "1px",
-                          height: "1px",
-                        }}
-                      ></span>
-                      {spokenWords && remainingWords ? " " : ""}
-                      <span>{remainingWords}</span>
-                    </>
-                  ) : (
-                    <span>{block.text}</span>
+
+                  {/* Micro-Âncora para manter o foco exato da linha-guia central */}
+                  {isActive && (
+                    <span
+                      id={`hdmi-mark-${idx}`}
+                      style={{
+                        display: "inline-block",
+                        width: "1px",
+                        height: "1px",
+                      }}
+                    />
                   )}
+
+                  {/* Renderizador de conteúdo HTML do TipTap com formatações preservadas */}
+                  <div
+                    className="tiptap-content prompter-html"
+                    dangerouslySetInnerHTML={{
+                      __html: block.html || `<p>${block.text}</p>`,
+                    }}
+                  />
                 </div>
               );
             })

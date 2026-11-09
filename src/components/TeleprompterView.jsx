@@ -6,6 +6,9 @@ import {
   normalizeForMatch,
 } from "../utils/stringMatching";
 import {
+  parseScriptToBlocks,
+} from "../utils/scriptParser";
+import {
   Play,
   Pause,
   StopCircle,
@@ -42,32 +45,9 @@ const DEFAULT_LINES = [
 // ==========================================
 // [FIX LAUDA] LEITURA DO ROTEIRO NO FORMATO NOVO
 // ==========================================
-// O modelo de roteiro passou a ser { _id, titulo, status, blocos: [{ retranca,
-// lauda }] }, com a lauda em HTML. Estas duas funções convertem esse HTML em
-// texto limpo para o prompter, sem depender de biblioteca externa.
-const decodeHtmlEntities = (value) =>
-  value
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'");
-
-const laudaToPlainText = (html) => {
-  if (!html) return "";
-  return decodeHtmlEntities(
-    String(html)
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/(p|div|h[1-6]|li|tr|blockquote)>/gi, "\n")
-      .replace(/<li[^>]*>/gi, "\u2022 ")
-      .replace(/<[^>]+>/g, " "),
-  )
-    .replace(/[ \t]+/g, " ")
-    .replace(/ *\n */g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-};
+// O modelo de roteiro é { _id, titulo, status, blocos: [{ retranca, lauda }] },
+// com a lauda em HTML gerada pelo TipTap. O parsing é feito via scriptParser.js,
+// preservando HTML com formatações e texto limpo para o reconhecimento de voz.
 
 export default function TeleprompterView({ script = {}, onEndPresentation }) {
   // [TASK PLAY/PAUSE] O roteiro sempre abre pausado. A rolagem só começa
@@ -148,50 +128,18 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
   // PREPARAÇÃO DOS BLOCOS DO ROTEIRO
   // ==========================================
   const blocks = useMemo(() => {
-    const scriptBlocks = Array.isArray(script.blocos) ? script.blocos : [];
-    const blocksFromScript = scriptBlocks.flatMap((scriptBlock) => {
-      const lines = laudaToPlainText(scriptBlock?.lauda)
-        .split(/\n+/)
-        .filter((line) => line.trim().length > 0);
-      const retranca =
-        typeof scriptBlock?.retranca === "string"
-          ? scriptBlock.retranca.trim()
-          : "";
+    const parsed = parseScriptToBlocks(script);
+    if (parsed.length > 0) return parsed;
 
-      return lines.map((text, index) => ({
-        text: text.trim(),
-        retranca: index === 0 ? retranca : "",
-      }));
-    });
-
-    const legacyText =
-      typeof script.plainText === "string"
-        ? script.plainText
-        : typeof script.content === "string"
-          ? script.content
-          : "";
-    const rawLines =
-      blocksFromScript.length > 0
-        ? blocksFromScript
-        : legacyText
-          ? legacyText
-              .split(/\n+/)
-              .filter((line) => line.trim().length > 0)
-              .map((text) => ({ text: text.trim(), retranca: "" }))
-          : [];
-
-    const lines =
-      rawLines.length > 0
-        ? rawLines
-        : DEFAULT_LINES.map((text) => ({ text, retranca: "" }));
-
-    return lines.map(({ text, retranca = "" }, index) => ({
+    return DEFAULT_LINES.map((text, index) => ({
       id: index,
       text,
-      retranca,
+      html: `<p>${text}</p>`,
+      textAlign: "",
+      retranca: "",
       words: text.split(/\s+/).filter(Boolean),
     }));
-  }, [script.blocos, script.plainText, script.content]);
+  }, [script]);
 
   const scrollToActiveBlock = useCallback((blockIndex, smooth = true) => {
     if (!viewportRef.current) return;
@@ -781,21 +729,24 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
                   )}
 
                   {block.retranca && (
-                    <div className="block w-full mb-2 px-2 py-0.5 bg-white text-black text-[28px] sm:text-[34px] md:text-[38px] font-medium leading-snug tracking-tight whitespace-pre-wrap break-words">
+                    <div className="block w-full mb-2 px-2 py-0.5 bg-white text-black text-[28px] sm:text-[34px] md:text-[38px] font-medium leading-snug tracking-tight whitespace-pre-wrap break-words text-left">
                       {block.retranca}
                     </div>
                   )}
 
-                  <p className="text-[28px] sm:text-[34px] md:text-[38px] leading-snug tracking-tight font-medium text-[#F8FAFC]">
+                  <div
+                    className="text-[28px] sm:text-[34px] md:text-[38px] leading-snug tracking-tight font-medium text-[#F8FAFC] tiptap-content prompter-html"
+                    style={{ textAlign: block.textAlign || undefined }}
+                  >
                     {isActive ? (
-                      <>
+                      <p>
                         {spokenWords.length > 0 && (
                           <span className="text-[#94A3B8]">
                             {spokenWords.join(" ")}{" "}
                           </span>
                         )}
                         {currentWord && (
-                          <span className="font-bold">{currentWord}</span>
+                          <span className="font-bold text-[#FACC15]">{currentWord}</span>
                         )}
                         {remainingWords.length > 0 && (
                           <span className="text-[#FFFFFF] font-semibold">
@@ -803,13 +754,16 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
                             {remainingWords.join(" ")}
                           </span>
                         )}
-                      </>
+                      </p>
                     ) : (
-                      <span className="text-[#94A3B8] hover:text-[#FFFFFF] transition-colors">
-                        {block.text}
-                      </span>
+                      <div
+                        className="text-[#94A3B8] hover:text-[#FFFFFF] transition-colors"
+                        dangerouslySetInnerHTML={{
+                          __html: block.html || `<p>${block.text}</p>`,
+                        }}
+                      />
                     )}
-                  </p>
+                  </div>
                 </div>
               );
             })}

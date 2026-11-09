@@ -36,9 +36,8 @@ export default function App() {
   });
 
   const [isSecondScreenWindow, setIsSecondScreenWindow] = useState(() => {
-    return (
-      window.location.hash.replace("#", "").toLowerCase() === "segunda-tela"
-    );
+    const hash = window.location.hash.replace("#", "").toLowerCase();
+    return hash === "segunda-tela" || hash.startsWith("hdmi");
   });
 
   const [activeScreen, setActiveScreen] = useState(() => {
@@ -162,7 +161,7 @@ export default function App() {
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace("#", "").toLowerCase();
-      if (hash === "segunda-tela") {
+      if (hash === "segunda-tela" || hash.startsWith("hdmi")) {
         setIsSecondScreenWindow(true);
         return;
       }

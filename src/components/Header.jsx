@@ -1,7 +1,6 @@
 import {
   User,
   Radio,
-  FileEdit,
   Activity,
   Sliders,
   Tv,
@@ -16,6 +15,7 @@ export const Header = ({
   onNavigate,
   onOpenSecondScreen,
   onOpenShortcuts,
+  operatorName,
 }) => {
   return (
     <header className="orato-header sticky top-0 z-40 w-full bg-[#12151D]/95 backdrop-blur-xl border-b border-[#282E3E] shadow-2xl select-none px-3 sm:px-6">
@@ -63,18 +63,6 @@ export const Header = ({
           >
             <Layers className="w-3.5 h-3.5 shrink-0" />
             <span>Produtos</span>
-          </button>
-
-          <button
-            onClick={() => onNavigate("editor")}
-            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeScreen === "editor"
-                ? "bg-[#EF4444] text-fg-on-accent shadow-md shadow-[#EF4444]/20 scale-[1.02]"
-                : "text-fg-secondary hover:text-fg-primary hover:bg-[#1F2432]"
-            }`}
-          >
-            <FileEdit className="w-3.5 h-3.5 shrink-0" />
-            <span>Editor</span>
           </button>
 
           <button
@@ -127,9 +115,8 @@ export const Header = ({
             <div className="w-7 h-7 rounded-xl bg-[#1F2432] border border-[#2D3546] flex items-center justify-center text-fg-primary">
               <User className="w-3.5 h-3.5 text-fg-accent" />
             </div>
-            {/* [UX] Identificação simplificada: apenas o rótulo fixo "Operador". */}
             <span className="text-label font-semibold text-fg-primary leading-none">
-              Operador
+              {operatorName?.trim() || "Operador"}
             </span>
           </div>
         </div>

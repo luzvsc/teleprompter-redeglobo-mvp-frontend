@@ -1,4 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useRef,
+} from "react";
 import { Header } from "./components/Header";
 import TeleprompterView from "./components/TeleprompterView";
 import { ScriptEditorView } from "./components/ScriptEditorView";
@@ -22,6 +28,14 @@ import {
 import { Check, Trash2, Edit3, Plus, AlertCircle } from "lucide-react";
 
 const PRESENTER_SCRIPT_KEY = "orato_active_presenter_script";
+const SCREEN_HASHES = {
+  catalogo: "catalogo",
+  teleprompter: "apresentacao",
+  editor: "editor",
+  scripts: "roteiros",
+  monitoring: "monitoramento",
+  settings: "configuracoes",
+};
 
 export default function App() {
   const [scripts, setScripts] = useState([]);
@@ -40,6 +54,11 @@ export default function App() {
       window.location.hash.replace("#", "").toLowerCase() === "segunda-tela"
     );
   });
+  const [pendingNavigation, setPendingNavigation] = useState(null);
+  const [isEditorDirty, setIsEditorDirty] = useState(false);
+  const [isSettingsDirty, setIsSettingsDirty] = useState(false);
+  const navigationRequestId = useRef(0);
+  const internalNavigationHash = useRef(null);
 
   const [activeScreen, setActiveScreen] = useState(() => {
     const hash = window.location.hash.replace("#", "").toLowerCase();
@@ -98,6 +117,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (activeScreen !== "editor" || !isEditorDirty) return undefined;
+
+    const handleBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [activeScreen, isEditorDirty]);
+
+  useEffect(() => {
     let active = true;
     fetchScripts()
       .then((data) => {
@@ -153,6 +186,12 @@ export default function App() {
         } catch (err) {
           console.warn(err);
         }
+      } else if (e.key === "orato_studio_config" && e.newValue) {
+        try {
+          setStudioConfig(JSON.parse(e.newValue));
+        } catch (err) {
+          console.warn(err);
+        }
       }
     };
 
@@ -160,47 +199,123 @@ export default function App() {
     return () => window.removeEventListener("storage", handleStorageChange);
   }, []);
 
-  useEffect(() => {
+  const commitNavigation = useCallback((screen, discardUnsavedDraft = false) => {
+    if (activeScreen === "editor" && screen !== "editor") {
+      setIsEditorDirty(false);
+      if (
+        discardUnsavedDraft &&
+        activeScript?.isNew &&
+        !activeScript?._id
+      ) {
+        setActiveScript(null);
+      }
+    }
+    if (activeScreen === "settings" && screen !== "settings") {
+      setIsSettingsDirty(false);
+    }
+    setPendingNavigation(null);
+    setIsSecondScreenWindow(false);
+    setActiveScreen(screen);
+    const nextHash = SCREEN_HASHES[screen];
+    if (nextHash && window.location.hash !== `#${nextHash}`) {
+      internalNavigationHash.current = nextHash;
+      window.location.hash = nextHash;
+    }
+  }, [activeScreen, activeScript]);
+
+  const navigateTo = useCallback((screen) => {
+    if (
+      (activeScreen === "editor" && screen !== "editor" && isEditorDirty) ||
+      (activeScreen === "settings" && screen !== "settings" && isSettingsDirty)
+    ) {
+      navigationRequestId.current += 1;
+      setPendingNavigation({
+        screen,
+        requestId: navigationRequestId.current,
+      });
+      return;
+    }
+    commitNavigation(screen, true);
+  }, [activeScreen, isEditorDirty, isSettingsDirty, commitNavigation]);
+
+  const confirmPendingNavigation = useCallback((discardChanges = false) => {
+    if (!pendingNavigation) return;
+    const { screen } = pendingNavigation;
+    commitNavigation(screen, discardChanges);
+  }, [pendingNavigation, commitNavigation]);
+
+  useLayoutEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace("#", "").toLowerCase();
+      if (internalNavigationHash.current === hash) {
+        internalNavigationHash.current = null;
+        return;
+      }
       if (hash === "segunda-tela") {
         setIsSecondScreenWindow(true);
         return;
       }
       setIsSecondScreenWindow(false);
-      // [TASK CATÁLOGO] Rota da nova aba de controle.
-      if (hash === "catalogo" || hash === "catalog")
-        setActiveScreen("catalogo");
-      else if (hash === "editor") setActiveScreen("editor");
-      else if (hash === "roteiros" || hash === "scripts")
-        setActiveScreen("scripts");
-      else if (hash === "monitoramento" || hash === "monitoring")
-        setActiveScreen("monitoring");
-      else if (hash === "configuracoes" || hash === "settings")
-        setActiveScreen("settings");
-      else if (hash === "apresentacao" || hash === "teleprompter")
-        setActiveScreen("teleprompter");
-      else if (hash === "navegador") setIsScreenGalleryOpen(true);
+      const screenByHash = {
+        catalogo: "catalogo",
+        catalog: "catalogo",
+        editor: "editor",
+        roteiros: "scripts",
+        scripts: "scripts",
+        monitoramento: "monitoring",
+        monitoring: "monitoring",
+        configuracoes: "settings",
+        settings: "settings",
+        apresentacao: "teleprompter",
+        teleprompter: "teleprompter",
+      };
+      const requestedScreen = screenByHash[hash];
+
+      if (hash === "navegador") {
+        setIsScreenGalleryOpen(true);
+        return;
+      }
+      if (!requestedScreen) return;
+      if (
+        activeScreen === "editor" &&
+        requestedScreen !== "editor" &&
+        isEditorDirty
+      ) {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}#editor`,
+        );
+        navigationRequestId.current += 1;
+        setPendingNavigation({
+          screen: requestedScreen,
+          requestId: navigationRequestId.current,
+        });
+        return;
+      }
+      if (
+        activeScreen === "settings" &&
+        requestedScreen !== "settings" &&
+        isSettingsDirty
+      ) {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}#configuracoes`,
+        );
+        navigationRequestId.current += 1;
+        setPendingNavigation({
+          screen: requestedScreen,
+          requestId: navigationRequestId.current,
+        });
+        return;
+      }
+      commitNavigation(requestedScreen, true);
     };
 
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
-  }, []);
-
-  const navigateTo = (screen) => {
-    setIsSecondScreenWindow(false);
-    setActiveScreen(screen);
-    const hashMap = {
-      // [TASK CATÁLOGO] Mapeamento do hash da nova aba.
-      catalogo: "catalogo",
-      teleprompter: "apresentacao",
-      editor: "editor",
-      scripts: "roteiros",
-      monitoring: "monitoramento",
-      settings: "configuracoes",
-    };
-    window.location.hash = hashMap[screen];
-  };
+  }, [activeScreen, isEditorDirty, isSettingsDirty, commitNavigation]);
 
   const handleOpenSecondScreen = useCallback(() => {
     try {
@@ -225,6 +340,7 @@ export default function App() {
       popup.focus();
       showToast("2ª Tela aberta em nova janela", "check");
     } else {
+      setIsSecondScreenWindow(true);
       window.location.hash = "segunda-tela";
     }
   }, [activeScript, showToast]);
@@ -269,7 +385,7 @@ export default function App() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isSecondScreenWindow, handleOpenSecondScreen]);
+  }, [isSecondScreenWindow, handleOpenSecondScreen, navigateTo]);
 
   // Atualizado: Agora recebe o payload completo montado pelo ScriptEditorView
   const handleSaveScript = async (updatedScript) => {
@@ -324,29 +440,16 @@ export default function App() {
   };
 
   // Atualizado para o formato de Retranca e Lauda
-  const handleCreateNewScript = async () => {
-    try {
-      const created = await createScriptApi({
-        titulo: "Novo Roteiro de Estúdio",
-        status: "Rascunho",
-        blocos: [
-          {
-            retranca: "Abertura",
-            lauda:
-              '<p class="mb-4"><strong>Insira aqui a fala de abertura do apresentador.</strong> O algoritmo do Orato Estúdio acompanhará a sua fala em tempo real.</p><p>Digite os parágrafos subsequentes com clareza.</p>',
-          },
-        ],
-      });
-      setScripts((prev) => [
-        created,
-        ...prev.filter((s) => s._id !== created._id),
-      ]);
-      setActiveScript(created);
-      navigateTo("editor");
-      showToast("Novo roteiro criado no editor", "plus");
-    } catch (err) {
-      showToast(`Erro ao criar roteiro: ${err.message}`, "alert");
-    }
+  const handleCreateNewScript = () => {
+    setActiveScript({
+      titulo: "Novo Roteiro de Estúdio",
+      status: "Rascunho",
+      blocos: [{ retranca: "Abertura", lauda: "" }],
+      isNew: true,
+    });
+    setIsEditorDirty(false);
+    navigateTo("editor");
+    showToast("Novo roteiro aberto no editor", "plus");
   };
 
   const handleSelectScriptToPresent = (script) => {
@@ -360,12 +463,14 @@ export default function App() {
 
   const handleEditScript = (script) => {
     setActiveScript(script);
+    setIsEditorDirty(false);
     navigateTo("editor");
   };
 
   if (isSecondScreenWindow) {
     return (
       <SecondScreenModal
+        key={`${studioConfig.fontSize}-${studioConfig.mirrorMode}`}
         isOpen={true}
         onClose={() => {
           if (window.opener) {
@@ -375,6 +480,7 @@ export default function App() {
           }
         }}
         script={activeScript}
+        config={studioConfig}
       />
     );
   }
@@ -389,6 +495,7 @@ export default function App() {
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onOpenScreenGallery={() => setIsScreenGalleryOpen(true)}
         studioConfig={studioConfig}
+        operatorName={studioConfig.operatorName}
         scriptsCount={scripts.length}
       />
 
@@ -400,6 +507,7 @@ export default function App() {
           <TeleprompterView
             key={activeScript?._id || "empty"}
             script={activeScript || {}}
+            config={studioConfig}
             onEndPresentation={() => navigateTo("scripts")}
             onOpenSecondScreen={handleOpenSecondScreen}
           />
@@ -418,11 +526,12 @@ export default function App() {
             onSave={handleSaveScript}
             onDelete={handleDeleteScript}
             onCancel={() => navigateTo("scripts")}
-            onStartPresentation={async (s) => {
-              const saved = await handleSaveScript(s);
-              setActiveScript(saved || s);
-              navigateTo("teleprompter");
-            }}
+            onStartPresentation={() => navigateTo("teleprompter")}
+            leaveRequest={pendingNavigation}
+            onConfirmLeave={() => confirmPendingNavigation(false)}
+            onDiscardLeave={() => confirmPendingNavigation(true)}
+            onCancelLeave={() => setPendingNavigation(null)}
+            onDirtyChange={setIsEditorDirty}
           />
         )}
 
@@ -443,6 +552,11 @@ export default function App() {
             config={studioConfig}
             onSaveConfig={(newConfig) => setStudioConfig(newConfig)}
             showToast={showToast}
+            leaveRequest={pendingNavigation}
+            onConfirmLeave={() => confirmPendingNavigation(false)}
+            onDiscardLeave={() => confirmPendingNavigation(true)}
+            onCancelLeave={() => setPendingNavigation(null)}
+            onDirtyChange={setIsSettingsDirty}
           />
         )}
       </main>

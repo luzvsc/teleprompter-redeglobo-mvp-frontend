@@ -69,7 +69,11 @@ const laudaToPlainText = (html) => {
     .trim();
 };
 
-export default function TeleprompterView({ script = {}, onEndPresentation }) {
+export default function TeleprompterView({
+  script = {},
+  config = {},
+  onEndPresentation,
+}) {
   // [TASK PLAY/PAUSE] O roteiro sempre abre pausado. A rolagem só começa
   // quando o operador aciona o botão Play da barra superior.
   const [isPlaying, setIsPlaying] = useState(false);
@@ -111,6 +115,7 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
   // nasce parada: nada é retomado automaticamente antes do primeiro Play.
   const manualPauseRef = useRef(true);
   const viewportRef = useRef(null);
+  const prompterContainerRef = useRef(null);
 
   // ==========================================
   // ESTADO ÚNICO DE REPRODUÇÃO (CALIBRAÇÃO DO BOTÃO)
@@ -388,6 +393,70 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
     startListening();
   };
 
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (prompterContainerRef.current) {
+        await prompterContainerRef.current.requestFullscreen();
+      }
+    } catch (error) {
+      console.warn("Não foi possível alternar para tela cheia:", error);
+    }
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      ) {
+        return;
+      }
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+      switch (event.key) {
+        case " ":
+          event.preventDefault();
+          togglePlayback();
+          break;
+        case "ArrowUp":
+          event.preventDefault();
+          viewportRef.current?.scrollBy({ top: -100, behavior: "smooth" });
+          break;
+        case "ArrowDown":
+          event.preventDefault();
+          viewportRef.current?.scrollBy({ top: 100, behavior: "smooth" });
+          break;
+        case "+":
+        case "=":
+          event.preventDefault();
+          setWpm((previous) => Math.min(260, previous + 10));
+          break;
+        case "-":
+        case "_":
+          event.preventDefault();
+          setWpm((previous) => Math.max(80, previous - 10));
+          break;
+        case "m":
+        case "M":
+          toggleMicrophone();
+          break;
+        case "f":
+        case "F":
+          void toggleFullscreen();
+          break;
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  });
+
   // ==========================================
   // PROGRESSÃO DE LEITURA CADENCIADA (WPM)
   // ==========================================
@@ -557,7 +626,10 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
                 : "(Retome pelo botão)";
 
   return (
-    <div className="flex flex-col w-full gap-5 max-w-7xl mx-auto pb-12">
+    <div
+      ref={prompterContainerRef}
+      className="flex flex-col w-full gap-5 max-w-7xl mx-auto pb-12"
+    >
       {/* Top Floating Command Bar: Asymmetric & Layered */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 sm:p-5 bg-[#151821] rounded-2xl border border-[#282E3E] shadow-2xl backdrop-blur-xl">
         {/* Left: Title & Execution Identity */}
@@ -726,7 +798,13 @@ export default function TeleprompterView({ script = {}, onEndPresentation }) {
           ref={viewportRef}
           className="relative flex-1 overflow-y-auto px-6 sm:px-16 md:px-24 py-40 select-none scroll-smooth bg-reader"
         >
-          <div className="flex flex-col gap-10 max-w-3xl mx-auto">
+          <div
+            className="flex flex-col gap-10 max-w-3xl mx-auto"
+            style={{
+              "--script-font-size": `${config.fontSize || 48}px`,
+              transform: config.mirrorMode ? "scaleX(-1)" : undefined,
+            }}
+          >
             {blocks.map((block, index) => {
               const isPast = index < activeBlockIndex;
               const isActive = index === activeBlockIndex;

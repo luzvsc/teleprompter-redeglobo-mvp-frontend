@@ -8,16 +8,49 @@ import {
   RotateCcw,
 } from 'lucide-react';
 
-export const SettingsView = ({ config, onSaveConfig, showToast }) => {
+export const SettingsView = ({
+  config,
+  onSaveConfig,
+  showToast,
+  leaveRequest,
+  onConfirmLeave,
+  onDiscardLeave,
+  onCancelLeave,
+  onDirtyChange,
+}) => {
   const [localConfig, setLocalConfig] = useState(config);
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  const updateLocalConfig = (key, value) => {
+    const updatedConfig = { ...localConfig, [key]: value };
+    setLocalConfig(updatedConfig);
+    onDirtyChange(
+      Object.keys(updatedConfig).some(
+        (configKey) => updatedConfig[configKey] !== config[configKey],
+      ),
+    );
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     onSaveConfig(localConfig);
+    onDirtyChange(false);
     setSavedSuccess(true);
     showToast('Configurações do estúdio salvas com sucesso');
     setTimeout(() => setSavedSuccess(false), 2000);
+  };
+
+  const handleSaveAndLeave = () => {
+    onSaveConfig(localConfig);
+    onDirtyChange(false);
+    showToast('Configurações do estúdio salvas com sucesso');
+    onConfirmLeave();
+  };
+
+  const handleDiscardAndLeave = () => {
+    setLocalConfig(config);
+    onDirtyChange(false);
+    onDiscardLeave();
   };
 
   const resetDefaults = () => {
@@ -34,6 +67,7 @@ export const SettingsView = ({ config, onSaveConfig, showToast }) => {
     };
     setLocalConfig(defaults);
     onSaveConfig(defaults);
+    onDirtyChange(false);
     showToast('Configurações restauradas para os padrões de fábrica');
   };
 
@@ -86,7 +120,7 @@ export const SettingsView = ({ config, onSaveConfig, showToast }) => {
                 type="text"
                 value={localConfig.microphone}
                 onChange={(e) =>
-                  setLocalConfig({ ...localConfig, microphone: e.target.value })
+                  updateLocalConfig('microphone', e.target.value)
                 }
                 className="w-full bg-[#12151D] text-fg-primary text-xs px-4 py-2.5 rounded-2xl border border-[#282E3E]  focus:border-[#EF4444] transition-colors shadow-inner"
               />
@@ -99,7 +133,7 @@ export const SettingsView = ({ config, onSaveConfig, showToast }) => {
               <select
                 value={localConfig.audioSampleRate}
                 onChange={(e) =>
-                  setLocalConfig({ ...localConfig, audioSampleRate: e.target.value })
+                  updateLocalConfig('audioSampleRate', e.target.value)
                 }
                 className="w-full bg-[#12151D] text-fg-primary text-xs px-4 py-2.5 rounded-2xl border border-[#282E3E]  focus:border-[#EF4444] transition-colors shadow-inner"
               >
@@ -121,35 +155,12 @@ export const SettingsView = ({ config, onSaveConfig, showToast }) => {
                 Óptica do Teleprompter & Visor de Palco
               </h2>
               <p className="text-xs text-fg-muted">
-                Velocidade WPM padrão, dimensão da fonte e reflexão em espelho
+                Dimensão da fonte e reflexão em espelho
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
-            <div>
-              <label className="block text-xs font-bold text-fg-secondary   mb-1.5">
-                Cadência WPM Padrão
-              </label>
-              <input
-                type="number"
-                min="80"
-                max="260"
-                step="5"
-                value={localConfig.defaultWpm}
-                onChange={(e) =>
-                  setLocalConfig({
-                    ...localConfig,
-                    defaultWpm: parseInt(e.target.value, 10) || 140,
-                  })
-                }
-                className="w-full bg-[#12151D] text-fg-primary text-xs px-4 py-2.5 rounded-2xl border border-[#282E3E]  focus:border-[#EF4444] font-mono shadow-inner"
-              />
-              <span className="text-micro text-fg-muted mt-1 block">
-                Padrão conversacional: 140 WPM
-              </span>
-            </div>
-
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
             <div>
               <label className="block text-xs font-bold text-fg-secondary   mb-1.5">
                 Tamanho da Fonte (px)
@@ -161,10 +172,10 @@ export const SettingsView = ({ config, onSaveConfig, showToast }) => {
                 step="4"
                 value={localConfig.fontSize}
                 onChange={(e) =>
-                  setLocalConfig({
-                    ...localConfig,
-                    fontSize: parseInt(e.target.value, 10) || 48,
-                  })
+                  updateLocalConfig(
+                    'fontSize',
+                    parseInt(e.target.value, 10) || 48,
+                  )
                 }
                 className="w-full bg-[#12151D] text-fg-primary text-xs px-4 py-2.5 rounded-2xl border border-[#282E3E]  focus:border-[#EF4444] font-mono shadow-inner"
               />
@@ -180,10 +191,7 @@ export const SettingsView = ({ config, onSaveConfig, showToast }) => {
               <button
                 type="button"
                 onClick={() =>
-                  setLocalConfig({
-                    ...localConfig,
-                    mirrorMode: !localConfig.mirrorMode,
-                  })
+                  updateLocalConfig('mirrorMode', !localConfig.mirrorMode)
                 }
                 className={`w-full py-2.5 rounded-2xl text-xs font-bold border transition-all ${
                   localConfig.mirrorMode
@@ -224,7 +232,7 @@ export const SettingsView = ({ config, onSaveConfig, showToast }) => {
                 type="text"
                 value={localConfig.operatorName}
                 onChange={(e) =>
-                  setLocalConfig({ ...localConfig, operatorName: e.target.value })
+                  updateLocalConfig('operatorName', e.target.value)
                 }
                 className="w-full bg-[#12151D] text-fg-primary text-xs px-4 py-2.5 rounded-2xl border border-[#282E3E]  focus:border-[#EF4444] transition-colors shadow-inner"
               />
@@ -238,7 +246,7 @@ export const SettingsView = ({ config, onSaveConfig, showToast }) => {
                 type="text"
                 value={localConfig.studioName}
                 onChange={(e) =>
-                  setLocalConfig({ ...localConfig, studioName: e.target.value })
+                  updateLocalConfig('studioName', e.target.value)
                 }
                 className="w-full bg-[#12151D] text-fg-primary text-xs px-4 py-2.5 rounded-2xl border border-[#282E3E]  focus:border-[#EF4444] transition-colors shadow-inner"
               />
@@ -265,6 +273,51 @@ export const SettingsView = ({ config, onSaveConfig, showToast }) => {
           </button>
         </div>
       </form>
+
+      {leaveRequest && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="save-settings-title"
+            className="w-full max-w-md rounded-2xl border border-[#2D3546] bg-[#151821] p-6 shadow-2xl"
+          >
+            <h2
+              id="save-settings-title"
+              className="text-lg font-bold text-fg-primary"
+            >
+              Deseja salvar as alterações?
+            </h2>
+            <p className="mt-2 text-sm text-fg-secondary">
+              Salve as configurações antes de trocar de tela ou descarte as
+              alterações feitas.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={onCancelLeave}
+                className="rounded-xl border border-[#282E3E] px-3 py-2 text-xs font-semibold text-fg-secondary hover:bg-[#1F2432]"
+              >
+                Continuar editando
+              </button>
+              <button
+                type="button"
+                onClick={handleDiscardAndLeave}
+                className="rounded-xl border border-[#EF4444]/50 bg-[#EF4444]/15 px-3 py-2 text-xs font-bold text-[#F87171] hover:bg-[#EF4444]/25"
+              >
+                Descartar alterações
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveAndLeave}
+                className="rounded-xl bg-[#FACC15] px-3 py-2 text-xs font-bold text-[#12151D] hover:bg-[#EAB308]"
+              >
+                Salvar alterações
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

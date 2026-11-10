@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import {
+  ArrowLeft,
   ChevronRight,
   Trash2,
   Save,
@@ -18,9 +19,16 @@ export const ScriptEditorView = ({
   onDelete,
   onCancel,
   onStartPresentation,
+  leaveRequest,
+  onConfirmLeave,
+  onDiscardLeave,
+  onCancelLeave,
+  onDirtyChange,
 }) => {
   const [produtos, setProdutos] = useState([]);
   const [isSavedFeedback, setIsSavedFeedback] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [productCode, setProductCode] = useState("");
   const [productName, setProductName] = useState("");
@@ -81,6 +89,7 @@ export const ScriptEditorView = ({
 
       setProdutos((current) => [...current, produto]);
       setProdutoId(produto._id);
+      onDirtyChange(true);
       setProductCode("");
       setProductName("");
       setIsProductFormOpen(false);
@@ -104,6 +113,7 @@ export const ScriptEditorView = ({
   const estimatedMinutes = Math.max(1, Math.ceil(totalWords / 130));
 
   const handleAddBloco = () => {
+    onDirtyChange(true);
     setBlocos([
       ...blocos,
       { localId: Math.random().toString(), retranca: "", lauda: "" },
@@ -113,11 +123,13 @@ export const ScriptEditorView = ({
   const handleRemoveBloco = (localId) => {
     if (blocos.length === 1) return; // Impede remover o último bloco
     if (window.confirm("Excluir este bloco de notícia?")) {
+      onDirtyChange(true);
       setBlocos(blocos.filter((b) => b.localId !== localId));
     }
   };
 
   const handleUpdateBloco = (localId, field, value) => {
+    onDirtyChange(true);
     setBlocos(
       blocos.map((b) => (b.localId === localId ? { ...b, [field]: value } : b)),
     );
@@ -130,13 +142,23 @@ export const ScriptEditorView = ({
       retranca: b.retranca || "Sem Retranca",
       lauda: b.lauda,
     }));
+    const isComplete =
+      titulo.trim() &&
+      produtoId &&
+      dataEdicao &&
+      turno.trim() &&
+      blocos.length > 0 &&
+      blocos.every(
+        (bloco) =>
+          (bloco.retranca || "").trim() && (bloco.lauda || "").trim(),
+      );
 
     return {
       id: script?.id || script?._id, // Mantém compatibilidade com o update
       titulo: titulo.trim() || "Roteiro Sem Título",
       blocos: blocosLimpos,
       produtoId: produtoId || null,
-      status: status,
+      status: isComplete ? status : "Rascunho",
       edicao:
         dataEdicao || turno
           ? {
@@ -149,11 +171,40 @@ export const ScriptEditorView = ({
     };
   };
 
-  const handleSave = () => {
-    const payload = mountPayload();
-    onSave(payload);
-    setIsSavedFeedback(true);
-    setTimeout(() => setIsSavedFeedback(false), 2000);
+  const handleSave = async () => {
+    setIsSaving(true);
+    setSaveError("");
+
+    try {
+      const payload = mountPayload();
+      const saved = await onSave(payload);
+      if (!saved) return false;
+
+      onDirtyChange(false);
+      setIsSavedFeedback(true);
+      setTimeout(() => setIsSavedFeedback(false), 2000);
+      return true;
+    } catch (error) {
+      setSaveError(`Não foi possível salvar as alterações: ${error.message}`);
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleRequestReturn = () => {
+    onCancel();
+  };
+
+  const handleSaveAndReturn = async () => {
+    if (await handleSave()) {
+      onConfirmLeave();
+    }
+  };
+
+  const handleDiscardAndReturn = () => {
+    setSaveError("");
+    onDiscardLeave();
   };
 
   const handleLaunch = () => {
@@ -167,12 +218,7 @@ export const ScriptEditorView = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[#151821] rounded-3xl border border-[#282E3E] shadow-2xl backdrop-blur-xl">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-1.5 text-fg-muted text-label font-semibold  ">
-            <button
-              onClick={onCancel}
-              className="hover:text-fg-primary transition-colors"
-            >
-              Produtos
-            </button>
+            <span>Produtos</span>
             <ChevronRight className="w-3 h-3 text-fg-muted" />
             <span className="text-fg-accent">Editor de Espelho</span>
           </div>
@@ -198,7 +244,7 @@ export const ScriptEditorView = ({
           )}
 
           <button
-            onClick={onCancel}
+            onClick={handleRequestReturn}
             className="px-3.5 py-1.5 rounded-xl bg-[#181C26] text-fg-secondary text-xs font-medium hover:bg-[#1F2432] hover:text-fg-primary transition-colors border border-[#282E3E]"
           >
             Cancelar
@@ -206,6 +252,7 @@ export const ScriptEditorView = ({
 
           <button
             onClick={handleSave}
+            disabled={isSaving}
             className="px-4 py-1.5 rounded-xl bg-[#1F2432] text-fg-primary text-xs font-semibold hover:bg-[#282E3E] transition-colors flex items-center gap-1.5 border border-[#2D3546] shadow-sm"
           >
             {isSavedFeedback ? (
@@ -234,6 +281,13 @@ export const ScriptEditorView = ({
       {/* METADADOS DO ROTEIRO */}
       <div className="p-5 rounded-3xl bg-[#151821] border border-[#282E3E] shadow-xl flex flex-col gap-4">
         <div>
+          <button
+            onClick={handleRequestReturn}
+            className="mb-3 flex items-center gap-1.5 rounded-lg border border-[#FACC15]/60 bg-[#FACC15] px-3 py-1.5 text-xs font-bold text-[#12151D] shadow-md shadow-[#FACC15]/15 hover:bg-[#EAB308] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Voltar para produtos</span>
+          </button>
           <label className="block text-micro text-fg-muted   font-bold mb-1.5">
             Título do Roteiro (Geral)
           </label>
@@ -241,7 +295,10 @@ export const ScriptEditorView = ({
             <input
               type="text"
               value={titulo}
-              onChange={(e) => setTitulo(e.target.value)}
+              onChange={(e) => {
+                setTitulo(e.target.value);
+                onDirtyChange(true);
+              }}
               placeholder="Ex: NETV 1ª Edição - Completo..."
               className="w-full bg-[#12151D] text-fg-primary text-lg px-4 py-2.5 rounded-2xl border border-[#282E3E]  focus:border-[#EF4444] transition-colors font-bold shadow-inner"
             />
@@ -256,7 +313,10 @@ export const ScriptEditorView = ({
             </label>
             <select
               value={produtoId}
-              onChange={(e) => setProdutoId(e.target.value)}
+              onChange={(e) => {
+                setProdutoId(e.target.value);
+                onDirtyChange(true);
+              }}
               className="w-full bg-[#12151D] text-fg-primary text-xs px-3 py-2.5 rounded-xl border border-[#282E3E]  focus:border-[#EF4444]"
             >
               <option value="">Sem Produto Vinculado</option>
@@ -330,7 +390,10 @@ export const ScriptEditorView = ({
             </label>
             <select
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                onDirtyChange(true);
+              }}
               className="w-full bg-[#12151D] text-fg-primary text-xs px-3 py-2.5 rounded-xl border border-[#282E3E]  focus:border-[#EF4444]"
             >
               <option value="Rascunho">Rascunho</option>
@@ -346,7 +409,10 @@ export const ScriptEditorView = ({
             <input
               type="date"
               value={dataEdicao}
-              onChange={(e) => setDataEdicao(e.target.value)}
+              onChange={(e) => {
+                setDataEdicao(e.target.value);
+                onDirtyChange(true);
+              }}
               className="w-full bg-[#12151D] text-fg-primary text-xs px-3 py-2.5 rounded-xl border border-[#282E3E]  focus:border-[#EF4444] [color-scheme:dark]"
             />
           </div>
@@ -357,7 +423,10 @@ export const ScriptEditorView = ({
             <input
               type="text"
               value={turno}
-              onChange={(e) => setTurno(e.target.value)}
+              onChange={(e) => {
+                setTurno(e.target.value);
+                onDirtyChange(true);
+              }}
               placeholder="Ex: Manhã, Tarde..."
               className="w-full bg-[#12151D] text-fg-primary text-xs px-3 py-2.5 rounded-xl border border-[#282E3E]  focus:border-[#EF4444]"
             />
@@ -434,6 +503,59 @@ export const ScriptEditorView = ({
         </div>
         Adicionar Novo Bloco de Notícia
       </button>
+
+      {leaveRequest && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="discard-changes-title"
+            className="w-full max-w-md rounded-2xl border border-[#2D3546] bg-[#151821] p-6 shadow-2xl"
+          >
+            <h2
+              id="discard-changes-title"
+              className="text-lg font-bold text-fg-primary"
+            >
+              Deseja descartar as alterações?
+            </h2>
+            <p className="mt-2 text-sm text-fg-secondary">
+              Você pode salvar o roteiro antes de voltar para Produtos ou
+              descartar as alterações feitas.
+            </p>
+            {saveError && (
+              <p role="alert" className="mt-3 text-sm text-fg-accent">
+                {saveError}
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <button
+                onClick={() => {
+                  setSaveError("");
+                  onCancelLeave();
+                }}
+                disabled={isSaving}
+                className="rounded-xl border border-[#282E3E] px-3 py-2 text-xs font-semibold text-fg-secondary hover:bg-[#1F2432] disabled:opacity-50"
+              >
+                Continuar editando
+              </button>
+              <button
+                onClick={handleDiscardAndReturn}
+                disabled={isSaving}
+                className="rounded-xl border border-[#EF4444]/50 bg-[#EF4444]/15 px-3 py-2 text-xs font-bold text-[#F87171] hover:bg-[#EF4444]/25 disabled:opacity-50"
+              >
+                Descartar alterações
+              </button>
+              <button
+                onClick={handleSaveAndReturn}
+                disabled={isSaving}
+                className="rounded-xl bg-[#FACC15] px-3 py-2 text-xs font-bold text-[#12151D] hover:bg-[#EAB308] disabled:opacity-50"
+              >
+                {isSaving ? "Salvando..." : "Salvar alterações"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -31,16 +31,12 @@ export const ScriptsListView = ({
   useEffect(() => {
     fetchProdutos().then((data) => {
       setProdutos(data);
-      if (data.length > 0 && !selectedProdutoId) {
-        setSelectedProdutoId(data[0]._id);
-      }
     });
   }, []);
 
-  // 2. Busca os roteiros sempre que um filtro mudar e um produto estiver selecionado
+  // 2. Busca os roteiros sempre que um filtro mudar; sem produto selecionado,
+  // exibe também rascunhos ainda sem produto vinculado.
   useEffect(() => {
-    if (!selectedProdutoId) return;
-
     const delayDebounceFn = setTimeout(() => {
       // [LINT] O setState saiu do corpo do efeito: chamá-lo de forma síncrona
       // dispara renders em cascata (regra react-hooks/set-state-in-effect).
@@ -87,8 +83,8 @@ export const ScriptsListView = ({
               onChange={(e) => setSelectedProdutoId(e.target.value)}
               className="w-full bg-[#12151D] text-fg-primary text-xs px-3 py-2.5 rounded-xl border border-[#282E3E]  focus:border-[#EF4444] transition-colors appearance-none cursor-pointer"
             >
-              <option value="" disabled>
-                Selecione um produto
+              <option value="">
+                Todos os produtos
               </option>
               {produtos.map((p) => (
                 <option key={p._id} value={p._id}>

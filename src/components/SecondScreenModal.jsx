@@ -7,9 +7,9 @@ import {
   ExternalLink,
 } from "lucide-react";
 
-export const SecondScreenModal = ({ isOpen, onClose, script }) => {
-  const [isMirrored, setIsMirrored] = useState(false);
-  const [fontSize, setFontSize] = useState(44);
+export const SecondScreenModal = ({ isOpen, onClose, script, config = {} }) => {
+  const [isMirrored, setIsMirrored] = useState(Boolean(config.mirrorMode));
+  const [fontSize, setFontSize] = useState(config.fontSize || 48);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const modalContainerRef = useRef(null);
   const scrollContainerRef = useRef(null);
@@ -30,7 +30,7 @@ const [syncData, setSyncData] = useState(() => {
     return defaultSyncData;
   }
 });
-    
+
   useEffect(() => {
     const channel = new BroadcastChannel("orato_hdmi_sync");
     channel.onmessage = (event) => {
@@ -154,13 +154,6 @@ const [syncData, setSyncData] = useState(() => {
             <X className="w-4 h-4" />
           </button>
         </div>
-      </div>
-
-      <div className="fixed top-1/2 left-0 right-0 -translate-y-1/2 pointer-events-none z-20 flex items-center px-8">
-        <div className="h-[2px] w-full bg-[#FACC15]/40 rounded-full shadow-[0_0_12px_rgba(250,204,21,0.5)]"></div>
-        <span className="ml-4 px-3 py-1 rounded-xl bg-[#151821] border border-[#FACC15]/40 font-mono text-label text-fg-accent-warm font-medium whitespace-nowrap shadow-xl">
-          Foco da câmera
-        </span>
       </div>
 
       <div

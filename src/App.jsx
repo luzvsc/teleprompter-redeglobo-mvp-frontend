@@ -14,10 +14,7 @@ import { ShortcutsModal } from "./components/ShortcutsModal";
 import { ScreenNavigatorModal } from "./components/ScreenNavigatorModal";
 import { AiMonitoringView } from "./components/AiMonitoringView";
 import { SettingsView } from "./components/SettingsView";
-// [TASK CATÁLOGO] Nova aba de controle: visão geral dos produtos.
 import CatalogoView from "./components/CatalogoView";
-// [TASK CATÁLOGO] Camada de dados do catálogo (API REST com fallback local)
-// e a massa de demonstração usada até a primeira resposta do backend.
 import { fetchProducts, MOCK_PRODUCTS } from "./services/catalogoApi";
 import {
   fetchScripts,
@@ -51,7 +48,8 @@ export default function App() {
 
   const [isSecondScreenWindow, setIsSecondScreenWindow] = useState(() => {
     return (
-      window.location.hash.replace("#", "").toLowerCase() === "segunda-tela"
+      window.location.hash.replace("#", "").toLowerCase() === "segunda-tela" ||
+      window.location.hash.replace("#", "").toLowerCase().startsWith("hdmi")
     );
   });
   const [pendingNavigation, setPendingNavigation] = useState(null);
@@ -64,18 +62,14 @@ export default function App() {
     const hash = window.location.hash.replace("#", "").toLowerCase();
     if (hash === "apresentacao" || hash === "teleprompter")
       return "teleprompter";
-    // [TASK CATÁLOGO] Reconhece a aba também quando o link é aberto direto.
     if (hash === "catalogo" || hash === "catalog") return "catalogo";
     if (hash === "editor") return "editor";
     if (hash === "roteiros" || hash === "scripts") return "scripts";
     if (hash === "monitoramento" || hash === "monitoring") return "monitoring";
     if (hash === "configuracoes" || hash === "settings") return "settings";
-    // Produtos é a aba inicial quando nenhuma rota específica foi solicitada.
     return "scripts";
   });
 
-  // [TASK CATÁLOGO] Linhas da aba Catálogo. Começa com a massa de demonstração
-  // para a tela nunca abrir vazia e é substituída pela resposta da API.
   const [products, setProducts] = useState(() => MOCK_PRODUCTS);
 
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
@@ -146,8 +140,6 @@ export default function App() {
     };
   }, []);
 
-  // [TASK CATÁLOGO] Busca o catálogo no backend. fetchProducts() nunca rejeita:
-  // em caso de falha devolve o cache local ou a massa de demonstração.
   useEffect(() => {
     let active = true;
     fetchProducts()
@@ -251,7 +243,7 @@ export default function App() {
         internalNavigationHash.current = null;
         return;
       }
-      if (hash === "segunda-tela") {
+      if (hash === "segunda-tela" || hash.startsWith("hdmi")) {
         setIsSecondScreenWindow(true);
         return;
       }
@@ -387,11 +379,8 @@ export default function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isSecondScreenWindow, handleOpenSecondScreen, navigateTo]);
 
-  // Atualizado: Agora recebe o payload completo montado pelo ScriptEditorView
   const handleSaveScript = async (updatedScript) => {
     try {
-      // [FIX ID] O backend devolve `_id` (Mongoose) e não `id`. Sem essa linha,
-      // toda gravação caía no ramo de criação e duplicava o roteiro.
       const scriptId = updatedScript._id || updatedScript.id;
       let saved;
       if (updatedScript.isNew || !scriptId) {
@@ -409,7 +398,6 @@ export default function App() {
         );
       }
 
-      // Adicionamos a flag isNew como false após salvar para não criar duplicatas se clicar em salvar de novo
       const merged = { ...saved, isNew: false };
       setActiveScript(merged);
       showToast(`Roteiro "${merged.titulo}" salvo com sucesso`, "check");
@@ -439,7 +427,6 @@ export default function App() {
     }
   };
 
-  // Atualizado para o formato de Retranca e Lauda
   const handleCreateNewScript = () => {
     setActiveScript({
       titulo: "Novo Roteiro de Estúdio",
@@ -500,7 +487,6 @@ export default function App() {
       />
 
       <main className="relative min-h-[calc(100vh-4rem)] w-full max-w-7xl mx-auto px-4 sm:px-6 py-6">
-        {/* [TASK CATÁLOGO] Renderização da aba inicial de controle. */}
         {activeScreen === "catalogo" && <CatalogoView products={products} />}
 
         {activeScreen === "teleprompter" && (

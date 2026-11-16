@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useSpeech } from "../hooks/useSpeech";
 import { useTeleprompterSync } from "../hooks/useTeleprompterSync";
+import { socket } from "../hooks/useSocket";
 import {
   detectReadingStatus,
   normalizeForMatch,
@@ -20,16 +21,8 @@ import {
 
 const SILENCE_TIMEOUT_MS = 2000;
 
-// [CALIBRAÇÃO PLAY/PAUSE] Janela em que uma fala ainda é considerada "atual".
-// Fora dela, o algoritmo ignora a transcrição antiga: sem esse limite, ao
-// retomar o roteiro o sistema comparava a última fala de minutos atrás com o
-// bloco atual, classificava como IMPROVISO e pausava na mesma hora.
 const SPEECH_FRESHNESS_MS = 3000;
 
-// [CALIBRAÇÃO PLAY/PAUSE] Carência após o Play. Durante esse intervalo, a
-// detecção de improviso não pode pausar o roteiro: o comando do operador tem
-// prioridade sobre a decisão automática. Ajuste este valor se quiser mais ou
-// menos "insistência" do botão.
 const PLAY_GRACE_MS = 1200;
 
 const DEFAULT_LINES = [
@@ -39,12 +32,6 @@ const DEFAULT_LINES = [
   "Se você fizer uma pausa ou improvisar, o algoritmo aguarda pacientemente a sua retomada natural.",
 ];
 
-// ==========================================
-// [FIX LAUDA] LEITURA DO ROTEIRO NO FORMATO NOVO
-// ==========================================
-// O modelo de roteiro passou a ser { _id, titulo, status, blocos: [{ retranca,
-// lauda }] }, com a lauda em HTML. Estas duas funções convertem esse HTML em
-// texto limpo para o prompter, sem depender de biblioteca externa.
 const decodeHtmlEntities = (value) =>
   value
     .replace(/&nbsp;/gi, " ")
@@ -74,8 +61,6 @@ export default function TeleprompterView({
   config = {},
   onEndPresentation,
 }) {
-  // [TASK PLAY/PAUSE] O roteiro sempre abre pausado. A rolagem só começa
-  // quando o operador aciona o botão Play da barra superior.
   const [isPlaying, setIsPlaying] = useState(false);
   const [wpm, setWpm] = useState(140);
   const [activeBlockIndex, setActiveBlockIndex] = useState(0);
@@ -85,55 +70,34 @@ export default function TeleprompterView({
   const [improviseState, setImproviseState] = useState(false);
   const [pauseReason, setPauseReason] = useState(null);
 
-  // ==========================================
-  // SINCRONIZAÇÃO SOCKET.IO (EMISSOR / CONTROLE REMOTO)
-  // ==========================================
-  // [FIX LAUDA] O identificador do roteiro passou de `id` para `_id`.
   const scriptId = script._id || script.id || "script-demo-123";
   const sessionId = "sessao-ao-vivo-1";
   const { isConnected: isSocketConnected, sendCommand } = useTeleprompterSync({
     scriptId,
     sessionId,
-    role: "emitter", // <-- Agora o TeleprompterView é o Emissor (Chefe)
+    role: "emitter", 
   });
 
-  // Observa quando o Play/Pause muda e avisa a segunda tela.
   useEffect(() => {
     if (isSocketConnected) {
       sendCommand(isPlaying ? "play" : "pause");
     }
   }, [isPlaying, isSocketConnected, sendCommand]);
 
-  // Observa quando a velocidade muda e sincroniza a segunda tela.
   useEffect(() => {
     if (isSocketConnected) {
       sendCommand("set-speed", wpm);
     }
   }, [wpm, isSocketConnected, sendCommand]);
 
-  // [TASK PLAY/PAUSE] Começa como `true` porque, no novo fluxo, a rolagem
-  // nasce parada: nada é retomado automaticamente antes do primeiro Play.
   const manualPauseRef = useRef(true);
   const viewportRef = useRef(null);
   const prompterContainerRef = useRef(null);
 
-  // ==========================================
-  // ESTADO ÚNICO DE REPRODUÇÃO (CALIBRAÇÃO DO BOTÃO)
-  // ==========================================
-  // [CALIBRAÇÃO PLAY/PAUSE] O problema do botão era concorrência: dez pontos
-  // do componente chamavam `setIsPlaying`, e três deles dentro de `setTimeout`.
-  // Um callback agendado antes do clique podia rodar depois e desfazer a ação
-  // do operador — daí a sensação de "às vezes não pausa / não retoma".
-  // Solução em três peças:
-  //   1. `isPlayingRef` — espelho síncrono do estado, sem esperar re-render;
-  //   2. `playbackEpochRef` — cada Play/Pause incrementa a época e invalida
-  //      qualquer callback agendado antes do clique;
-  //   3. `playStartedAt` — reinicia o relógio de silêncio a cada retomada.
   const isPlayingRef = useRef(false);
   const playbackEpochRef = useRef(0);
   const [playStartedAt, setPlayStartedAt] = useState(0);
 
-  // Único ponto autorizado a mudar o estado de reprodução.
   const applyPlaying = useCallback((value) => {
     isPlayingRef.current = value;
     setIsPlaying(value);
@@ -149,9 +113,6 @@ export default function TeleprompterView({
     error,
   } = useSpeech();
 
-  // ==========================================
-  // PREPARAÇÃO DOS BLOCOS DO ROTEIRO
-  // ==========================================
   const blocks = useMemo(() => {
     const scriptBlocks = Array.isArray(script.blocos) ? script.blocos : [];
     const blocksFromScript = scriptBlocks.flatMap((scriptBlock) => {
@@ -222,16 +183,6 @@ export default function TeleprompterView({
     scrollToActiveBlock(activeBlockIndex, true);
   }, [activeBlockIndex, scrollToActiveBlock]);
 
-  // ==========================================
-  // PAUSA AUTOMÁTICA E RETOMADA DA ROLAGEM (RF13)
-  // ==========================================
-  // Pausa a rolagem após dois segundos sem fala, mantendo o microfone ativo.
-  // [TASK PLAY/PAUSE] O temporizador só é armado depois que o apresentador já
-  // falou algo (`lastSpeechAt`). Sem isso, acionar o Play pausaria a rolagem
-  // 2 segundos depois, antes mesmo de o locutor abrir a boca.
-  // [CALIBRAÇÃO PLAY/PAUSE] O relógio parte sempre do instante do Play
-  // (`playStartedAt`), e não da última fala antiga — era isso que fazia o
-  // roteiro pausar imediatamente ao ser retomado depois de uma pausa longa.
   useEffect(() => {
     if (
       !isPlayingRef.current ||
@@ -243,22 +194,17 @@ export default function TeleprompterView({
     }
 
     const epoch = playbackEpochRef.current;
-    // O relógio parte do evento mais recente entre: última fala, último Play e
-    // ligamento do microfone. Incluir `listeningSince` evita pausa instantânea
-    // quando a IA é religada no meio da operação sem novo Play.
     const base = Math.max(
       lastSpeechAt || 0,
       playStartedAt || 0,
       listeningSince || 0,
     );
 
-    // Sem nenhuma referência de tempo ainda (nem fala, nem Play recente).
     if (!base) return undefined;
 
     const remainingMs = Math.max(0, SILENCE_TIMEOUT_MS - (Date.now() - base));
 
     const timer = window.setTimeout(() => {
-      // Descarta o callback se o operador acionou Play/Pause nesse meio-tempo.
       if (epoch !== playbackEpochRef.current) return;
       if (manualPauseRef.current || !isPlayingRef.current) return;
 
@@ -277,12 +223,6 @@ export default function TeleprompterView({
     applyPlaying,
   ]);
 
-  // ==========================================
-  // DETECÇÃO DE IMPROVISO E STATUS DE SINCRONIZAÇÃO
-  // ==========================================
-  // Detecta se as palavras reconhecidas correspondem ao bloco atual.
-  // [CALIBRAÇÃO PLAY/PAUSE] Só avalia fala RECENTE. Transcrição velha não pode
-  // decidir o estado de reprodução, sob pena de pausar logo após o Play.
   useEffect(() => {
     if (!isListening || !cleanTranscript || manualPauseRef.current) return;
 
@@ -306,10 +246,8 @@ export default function TeleprompterView({
     const epoch = playbackEpochRef.current;
 
     const timer = window.setTimeout(() => {
-      // O clique do operador vence qualquer decisão automática.
       if (epoch !== playbackEpochRef.current) return;
       if (manualPauseRef.current) return;
-      // Carência após o Play: não pausa por improviso no primeiro instante.
       if (Date.now() - playStartedAt < PLAY_GRACE_MS) return;
 
       setLatencyMs(Math.floor(10 + Math.random() * 8));
@@ -339,20 +277,13 @@ export default function TeleprompterView({
     applyPlaying,
   ]);
 
-  // ==========================================
-  // CONTROLE MANUAL DE PLAY/PAUSE
-  // ==========================================
-  // [CALIBRAÇÃO PLAY/PAUSE] Duas ações separadas e um único interruptor.
-  // `startPlayback` e `pausePlayback` são idempotentes: chamar duas vezes
-  // seguidas não inverte o estado nem duplica o pedido ao reconhecimento.
   const startPlayback = () => {
-    playbackEpochRef.current += 1; // invalida callbacks pendentes
+    playbackEpochRef.current += 1; 
     manualPauseRef.current = false;
     setPauseReason(null);
     setImproviseState(false);
-    setPlayStartedAt(Date.now()); // relógio de silêncio recomeça agora
+    setPlayStartedAt(Date.now()); 
 
-    // Liga o reconhecimento de voz junto com o Play (padrão do estúdio).
     if (!isListening) {
       startListening();
     }
@@ -361,14 +292,12 @@ export default function TeleprompterView({
   };
 
   const pausePlayback = () => {
-    playbackEpochRef.current += 1; // invalida callbacks pendentes
+    playbackEpochRef.current += 1; 
     manualPauseRef.current = true;
     setPauseReason("manual");
     applyPlaying(false);
   };
 
-  // O estado vem do ref (síncrono), não do state: dois cliques rápidos não se
-  // perdem em um re-render pendente.
   const togglePlayback = () => {
     if (isPlayingRef.current) {
       pausePlayback();
@@ -377,7 +306,6 @@ export default function TeleprompterView({
     }
   };
 
-  // O botão do microfone é o ÚNICO ponto que liga/desliga a IA isoladamente.
   const toggleMicrophone = () => {
     if (isListening) {
       stopListening();
@@ -457,10 +385,6 @@ export default function TeleprompterView({
     return () => window.removeEventListener("keydown", handleKeyDown);
   });
 
-  // ==========================================
-  // PROGRESSÃO DE LEITURA CADENCIADA (WPM)
-  // ==========================================
-  // Avanço por cadência quando o microfone está desligado.
   useEffect(() => {
     if (!isPlaying || isListening) return undefined;
 
@@ -493,11 +417,6 @@ export default function TeleprompterView({
     applyPlaying,
   ]);
 
-  // ==========================================
-  // RASTREADOR VISUAL (WORD-BY-WORD SYNC)
-  // ==========================================
-  // Atualiza o destaque pela fala. Continua procurando palavras durante pausa
-  // automática, mas respeita a pausa manual.
   useEffect(() => {
     if (!isListening || !cleanTranscript || manualPauseRef.current) return;
 
@@ -525,7 +444,6 @@ export default function TeleprompterView({
     if (newWordIndex === activeWordIndex) return;
 
     const timer = window.setTimeout(() => {
-      // [CALIBRAÇÃO PLAY/PAUSE] Não avança palavra depois de uma pausa manual.
       if (manualPauseRef.current) return;
 
       if (newWordIndex >= currentBlock.words.length) {
@@ -553,9 +471,6 @@ export default function TeleprompterView({
     applyPlaying,
   ]);
 
-  // ==========================================
-  // CABO HDMI VIRTUAL (SINCRONIZA TEXTO E VOZ PARA A 2ª TELA)
-  // ==========================================
   useEffect(() => {
     const channel = new BroadcastChannel("orato_hdmi_sync");
     const payload = {
@@ -566,13 +481,60 @@ export default function TeleprompterView({
       isPlaying,
     };
 
-    // Envia os dados ao vivo pelo canal.
     channel.postMessage(payload);
-    // Guarda o estado atual para a nova aba carregar imediatamente.
     localStorage.setItem("orato_hdmi_initial_state", JSON.stringify(payload));
+
+    if (socket.connected) {
+      socket.emit("script:content:change", {
+        scriptId: "orato_hdmi_sync",
+        content: JSON.stringify({ type: "HDMI_SYNC_STATE", payload }),
+      });
+    }
+
+    fetch("/__orato_sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }).catch(() => {});
 
     return () => channel.close();
   }, [script, blocks, activeBlockIndex, activeWordIndex, isPlaying]);
+
+  useEffect(() => {
+    const joinSyncRoom = () => {
+      socket.emit("script:join", { scriptId: "orato_hdmi_sync" });
+    };
+
+    const handleSyncRequest = (event) => {
+      if (event?.scriptId !== "orato_hdmi_sync" || !event.content) return;
+      try {
+        const parsed = JSON.parse(event.content);
+        if (parsed?.type === "HDMI_REQUEST_STATE") {
+          const saved = localStorage.getItem("orato_hdmi_initial_state");
+          if (saved) {
+            socket.emit("script:content:change", {
+              scriptId: "orato_hdmi_sync",
+              content: JSON.stringify({
+                type: "HDMI_SYNC_STATE",
+                payload: JSON.parse(saved),
+              }),
+            });
+          }
+        }
+      } catch (err) {
+        console.warn(err);
+      }
+    };
+
+    if (socket.connected) joinSyncRoom();
+    socket.on("connect", joinSyncRoom);
+    socket.on("script:content:updated", handleSyncRequest);
+
+    return () => {
+      socket.off("connect", joinSyncRoom);
+      socket.off("script:content:updated", handleSyncRequest);
+    };
+  }, []);
 
   const changeSpeed = (delta) => {
     setWpm((previous) => Math.max(80, Math.min(260, previous + delta)));
@@ -594,9 +556,6 @@ export default function TeleprompterView({
     0,
   );
 
-  // [TASK PLAY/PAUSE] Status reflete o novo estado inicial:
-  // "Pronto para iniciar" antes do primeiro Play e "Aguardando fala" quando a
-  // IA está ligada mas o apresentador ainda não começou a falar.
   const statusLabel = improviseState
     ? "Improviso detectado"
     : isPlaying && isListening && !lastSpeechAt
@@ -630,9 +589,7 @@ export default function TeleprompterView({
       ref={prompterContainerRef}
       className="flex flex-col w-full gap-5 max-w-7xl mx-auto pb-12"
     >
-      {/* Top Floating Command Bar: Asymmetric & Layered */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 sm:p-5 bg-[#151821] rounded-2xl border border-[#282E3E] shadow-2xl backdrop-blur-xl">
-        {/* Left: Title & Execution Identity */}
         <div className="flex items-center gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-[#1F2432] border border-[#2D3546] flex items-center justify-center shrink-0">
             <Radio className="w-5 h-5 text-fg-accent" />
@@ -655,7 +612,6 @@ export default function TeleprompterView({
           </div>
         </div>
 
-        {/* Center: Live Speech Engine State */}
         <div
           className={`flex items-center gap-2.5 px-4 py-2 rounded-2xl border transition-all ${
             improviseState
@@ -692,10 +648,7 @@ export default function TeleprompterView({
           <Volume2 className="w-4 h-4 ml-1 text-fg-accent" />
         </div>
 
-        {/* Right: Quick Play/Pause & End Presentation Action */}
         <div className="flex items-center gap-2">
-          {/* [TASK PLAY/PAUSE] Botão principal: Play inicia o roteiro e liga a
-              IA; enquanto roda, o mesmo botão pausa a rolagem. */}
           <button
             onClick={togglePlayback}
             title={
@@ -724,8 +677,6 @@ export default function TeleprompterView({
             )}
           </button>
 
-          {/* [UX] Reiniciar subiu para a barra superior: mesma ação do rodapé,
-              agora com ícone + rótulo, ao lado de Play e Encerrar. */}
           <button
             onClick={restartScript}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1F2432] text-fg-secondary hover:bg-[#282E3E] hover:text-fg-primary transition-all text-xs font-semibold border border-[#2D3546] active:scale-95"
@@ -747,9 +698,7 @@ export default function TeleprompterView({
         </div>
       </div>
 
-      {/* Main Immersive Teleprompter Viewport Canvas */}
       <div className="relative flex flex-col bg-reader rounded-3xl overflow-hidden shadow-2xl border border-[#282E3E] min-h-[580px] h-[670px]">
-        {/* Viewport Top HUD Strip */}
         <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-6 py-2.5 bg-[#12151D]/90 backdrop-blur-xl border-b border-[#282E3E] select-none">
           <div className="flex items-center gap-3">
             <button
@@ -785,7 +734,6 @@ export default function TeleprompterView({
           </div>
         </div>
 
-        {/* Central Eye-Guide Line (Fixed Camera focal point) */}
         <div className="absolute top-1/2 left-0 right-0 -translate-y-1/2 pointer-events-none z-20 flex items-center px-6">
           <div className="h-[2px] w-full bg-[#FACC15]/40 rounded-full shadow-[0_0_12px_rgba(250,204,21,0.5)]" />
           <span className="ml-3 px-3 py-1 rounded-xl bg-[#151821] border border-[#FACC15]/40 font-mono text-label text-fg-accent-warm font-medium whitespace-nowrap shadow-xl">
@@ -793,7 +741,6 @@ export default function TeleprompterView({
           </span>
         </div>
 
-        {/* Prompter Reader Viewport */}
         <div
           ref={viewportRef}
           className="relative flex-1 overflow-y-auto px-6 sm:px-16 md:px-24 py-40 select-none scroll-smooth bg-reader"
@@ -900,9 +847,6 @@ export default function TeleprompterView({
           </div>
         </div>
 
-        {/* Bottom Floating Control Dock */}
-        {/* [UX] Grid de 3 colunas: a cadência ocupa a coluna do meio, então
-            fica centralizada de verdade (não depende da largura dos vizinhos). */}
         <div className="relative z-20 grid grid-cols-1 sm:grid-cols-3 items-center justify-items-center px-6 py-3 bg-[#12151D]/95 backdrop-blur-xl border-t border-[#282E3E] gap-3">
           <div className="flex items-center gap-3 bg-[#181C26] px-4 py-1.5 rounded-2xl border border-[#282E3E] sm:col-start-2 sm:justify-self-center">
             <span className="text-label text-fg-secondary   flex items-center gap-1.5 font-bold">
@@ -930,7 +874,6 @@ export default function TeleprompterView({
         </div>
       </div>
 
-      {/* [NOVO] MODAL DE ERRO CRÍTICO DE MICROFONE */}
       {error && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#07080B]/90 backdrop-blur-md px-6 animate-in fade-in duration-200">
           <div className="bg-[#12151D] border border-[#EF4444] shadow-[0_0_40px_rgba(239,68,68,0.2)] rounded-3xl p-8 max-w-lg w-full flex flex-col items-center text-center">

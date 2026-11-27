@@ -2,7 +2,10 @@ import { MOCK_PRODUCTS } from './catalogoMock';
 
 export { MOCK_PRODUCTS };
 
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  'https://teleprompter-redeglobo-mvp-backend.onrender.com'
+).replace(
   /localhost|127\.0\.0\.1/,
   typeof window !== 'undefined' && window.location.hostname
     ? window.location.hostname

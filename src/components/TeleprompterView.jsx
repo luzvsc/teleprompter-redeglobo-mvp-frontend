@@ -491,11 +491,13 @@ export default function TeleprompterView({
       });
     }
 
-    fetch("/__orato_sync", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    }).catch(() => {});
+    if (import.meta.env.DEV) {
+      fetch("/__orato_sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    }
 
     return () => channel.close();
   }, [script, blocks, activeBlockIndex, activeWordIndex, isPlaying]);

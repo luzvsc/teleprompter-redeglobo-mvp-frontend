@@ -6,6 +6,7 @@ import {
   FlipHorizontal,
   ExternalLink,
   Smartphone,
+  Monitor,
   Copy,
   Check,
   Wifi,
@@ -64,7 +65,7 @@ export const SecondScreenModal = ({
   const [fontSize, setFontSize] = useState(config.fontSize || 48);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isCastModalOpen, setIsCastModalOpen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedTarget, setCopiedTarget] = useState(null);
   const [lanIp, setLanIp] = useState("");
   const modalContainerRef = useRef(null);
   const scrollContainerRef = useRef(null);
@@ -154,6 +155,7 @@ export const SecondScreenModal = ({
   }, [socket, applyIncomingUpdate]);
 
   useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
     let isActive = true;
 
     const pollRemoteState = async () => {
@@ -221,7 +223,18 @@ export const SecondScreenModal = ({
     });
   }, [syncData.activeBlockIndex, syncData.activeWordIndex, displayBlocks]);
 
-  const externalShareUrl = useMemo(() => {
+  const computerUrl = useMemo(() => {
+    if (typeof window === "undefined") return "";
+    const port = window.location.port ? `:${window.location.port}` : "";
+    const isLocal =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1" ||
+      Boolean(lanIp);
+    const host = isLocal ? "localhost" : window.location.hostname;
+    return `${window.location.protocol}//${host}${port}${window.location.pathname}#segunda-tela`;
+  }, [lanIp]);
+
+  const mobileUrl = useMemo(() => {
     if (typeof window === "undefined") return "";
     const port = window.location.port ? `:${window.location.port}` : "";
     const host =
@@ -233,21 +246,21 @@ export const SecondScreenModal = ({
     return `${window.location.protocol}//${host}${port}${window.location.pathname}#segunda-tela`;
   }, [lanIp]);
 
-  const handleCopyShareUrl = async () => {
-    if (!externalShareUrl) return;
+  const handleCopyUrl = async (url, targetKey) => {
+    if (!url) return;
     try {
-      await navigator.clipboard.writeText(externalShareUrl);
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2000);
+      await navigator.clipboard.writeText(url);
+      setCopiedTarget(targetKey);
+      window.setTimeout(() => setCopiedTarget(null), 2000);
     } catch {
       const input = document.createElement("input");
-      input.value = externalShareUrl;
+      input.value = url;
       document.body.appendChild(input);
       input.select();
       document.execCommand("copy");
       document.body.removeChild(input);
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2000);
+      setCopiedTarget(targetKey);
+      window.setTimeout(() => setCopiedTarget(null), 2000);
     }
   };
 
@@ -388,7 +401,7 @@ export const SecondScreenModal = ({
               <div className="flex items-center gap-2">
                 <Smartphone className="w-5 h-5 text-[#EF4444]" />
                 <h3 className="text-base font-bold text-fg-primary">
-                  Transmitir para Outro Dispositivo
+                  Endereços da 2ª Tela
                 </h3>
               </div>
               <button
@@ -399,45 +412,76 @@ export const SecondScreenModal = ({
               </button>
             </div>
 
-            <p className="text-xs text-fg-secondary leading-relaxed mb-4">
-              Abra o endereço abaixo ou escaneie o QR Code em um tablet, celular
-              ou outro computador conectado à mesma rede para acompanhar a 2ª
-              tela em tempo real:
-            </p>
+            <div className="mb-4">
+              <label className="flex items-center gap-1.5 text-xs font-bold text-fg-secondary mb-1.5">
+                <Monitor className="w-3.5 h-3.5 text-fg-accent" />
+                1. Neste Computador
+              </label>
+              <div className="flex items-center gap-2 bg-[#181C26] border border-[#282E3E] rounded-xl p-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={computerUrl}
+                  className="flex-1 bg-transparent text-xs font-mono text-fg-primary outline-none px-2"
+                />
+                <button
+                  onClick={() => handleCopyUrl(computerUrl, "computer")}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1F2432] text-fg-primary text-xs font-bold hover:bg-[#282E3E] transition-colors shrink-0 border border-[#2D3546]"
+                >
+                  {copiedTarget === "computer" ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                      Copiado
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      Copiar
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="mb-4">
+              <label className="flex items-center gap-1.5 text-xs font-bold text-fg-secondary mb-1.5">
+                <Smartphone className="w-3.5 h-3.5 text-[#EF4444]" />
+                2. No Celular / Outro Dispositivo (Wi-Fi)
+              </label>
+              <div className="flex items-center gap-2 bg-[#181C26] border border-[#282E3E] rounded-xl p-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={mobileUrl}
+                  className="flex-1 bg-transparent text-xs font-mono text-fg-primary outline-none px-2"
+                />
+                <button
+                  onClick={() => handleCopyUrl(mobileUrl, "mobile")}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EF4444] text-fg-on-accent text-xs font-bold hover:bg-[#DC2626] transition-colors shrink-0"
+                >
+                  {copiedTarget === "mobile" ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      Copiado
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      Copiar
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
 
             <div className="flex justify-center mb-4">
               <div className="p-3 bg-white rounded-2xl">
                 <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(externalShareUrl)}`}
-                  alt="QR Code Segunda Tela"
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(mobileUrl)}`}
+                  alt="QR Code Celular Segunda Tela"
                   className="w-36 h-36"
                 />
               </div>
-            </div>
-
-            <div className="flex items-center gap-2 bg-[#181C26] border border-[#282E3E] rounded-xl p-2 mb-4">
-              <input
-                type="text"
-                readOnly
-                value={externalShareUrl}
-                className="flex-1 bg-transparent text-xs font-mono text-fg-primary outline-none px-2"
-              />
-              <button
-                onClick={handleCopyShareUrl}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EF4444] text-fg-on-accent text-xs font-bold hover:bg-[#DC2626] transition-colors shrink-0"
-              >
-                {copiedLink ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    Copiado
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    Copiar
-                  </>
-                )}
-              </button>
             </div>
 
             <div className="flex items-center justify-between text-[11px] text-fg-secondary bg-[#181C26]/60 px-3 py-2 rounded-xl border border-[#282E3E]">

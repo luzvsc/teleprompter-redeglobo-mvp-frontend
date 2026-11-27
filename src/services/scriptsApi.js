@@ -1,5 +1,13 @@
 const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:3000"
+  (
+    import.meta.env.VITE_API_URL ||
+    "https://teleprompter-redeglobo-mvp-backend.onrender.com"
+  ).replace(
+    /localhost|127\.0\.0\.1/,
+    typeof window !== "undefined" && window.location.hostname
+      ? window.location.hostname
+      : "localhost",
+  )
 ).replace(/\/$/, "");
 
 export async function fetchProdutos() {
@@ -33,7 +41,7 @@ export async function fetchScripts(filters = {}) {
     if (filters.produtoId) query.append("produtoId", filters.produtoId);
     if (filters.status) query.append("status", filters.status);
     if (filters.titulo) query.append("titulo", filters.titulo);
-    if (filters.data) query.append("data", filters.data); // Formato YYYY-MM-DD
+    if (filters.data) query.append("data", filters.data);
 
     const queryString = query.toString();
     const url = `${API_BASE_URL}/api/roteiros${queryString ? `?${queryString}` : ""}`;
@@ -58,14 +66,12 @@ export async function fetchScriptById(id) {
 }
 
 export async function createScriptApi(payload) {
-  // Monta apenas com os dados obrigatórios iniciais
   const bodyData = {
     titulo: payload.titulo || "Novo Roteiro",
     blocos: payload.blocos || [],
     status: payload.status || "Rascunho",
   };
 
-  // Só adiciona os opcionais se eles realmente tiverem conteúdo (evita enviar null)
   if (payload.produtoId) bodyData.produtoId = payload.produtoId;
   if (payload.edicao) bodyData.edicao = payload.edicao;
 
@@ -80,10 +86,8 @@ export async function createScriptApi(payload) {
 }
 
 export async function updateScriptApi(id, payload) {
-  // Para a atualização (PATCH), enviamos apenas o payload limpo recebido do Editor
   const bodyData = { ...payload };
 
-  // Limpeza de segurança para não engatilhar a validação do Mongoose
   if (bodyData.produtoId === "") bodyData.produtoId = null;
 
   const response = await fetch(`${API_BASE_URL}/api/roteiros/${id}`, {

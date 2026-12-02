@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, Database, Mic, MicOff, Server, Zap } from "lucide-react";
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL ||
-  "https://teleprompter-redeglobo-mvp-backend.onrender.com"
-).replace(/\/$/, "");
+import { API_BASE_URL } from "../services/apiBaseUrl";
 const CONNECTION_CHECK_INTERVAL = 2000;
 const CONNECTION_REQUEST_TIMEOUT = 5000;
 const AUDIO_LEVEL_UPDATE_INTERVAL = 50;

@@ -2,6 +2,8 @@ import os from "node:os";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+const LOCAL_BACKEND_URL = "http://localhost:3000";
+
 function getLocalNetworkIp() {
   const interfaces = os.networkInterfaces();
   const virtualPattern =
@@ -94,5 +96,16 @@ export default defineConfig({
   plugins: [react(), oratoCrossDeviceSyncPlugin()],
   server: {
     host: true,
+    proxy: {
+      "/api": {
+        target: LOCAL_BACKEND_URL,
+        changeOrigin: true,
+      },
+      "/socket.io": {
+        target: LOCAL_BACKEND_URL,
+        changeOrigin: true,
+        ws: true,
+      },
+    },
   },
 });

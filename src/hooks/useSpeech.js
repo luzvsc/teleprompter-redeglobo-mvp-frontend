@@ -9,6 +9,14 @@ const normalizeText = (text = "") =>
     .replace(/\s+/g, " ")
     .trim();
 
+const getMicrophonePermissionError = () => {
+  if (typeof window !== "undefined" && !window.isSecureContext) {
+    return "O endereço desta tela não é seguro para acesso ao microfone. Abra a segunda tela por HTTPS; localhost só é considerado seguro no próprio dispositivo.";
+  }
+
+  return "Permissão para acessar o microfone negada. Autorize o microfone nas permissões do site no navegador e tente novamente.";
+};
+
 /**
  * Reconhecimento de fala pt-BR. Mantém a transcrição acumulada da sessão,
  * registra a última fala reconhecida e reinicia o serviço quando o navegador
@@ -64,9 +72,18 @@ export const useSpeech = () => {
     };
 
     recognition.onerror = (event) => {
+      console.error("[useSpeech] Erro retornado pelo navegador:", {
+        error: event.error,
+        message: event.message,
+        isSecureContext: window.isSecureContext,
+        origin: window.location.origin,
+      });
+
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         shouldListenRef.current = false;
-        setError("Permissão do microfone negada. Autorize o microfone no navegador.");
+        setIsListening(false);
+        setListeningSince(0);
+        setError(getMicrophonePermissionError());
       } else if (event.error !== "no-speech" && event.error !== "aborted") {
         setError(`Erro no microfone: ${event.error}`);
       }
@@ -119,7 +136,17 @@ export const useSpeech = () => {
       recognition.start();
     } catch (startError) {
       shouldListenRef.current = false;
-      setError(startError.message || "Não foi possível iniciar o reconhecimento.");
+      console.error("[useSpeech] Falha síncrona ao iniciar reconhecimento:", {
+        name: startError.name,
+        message: startError.message,
+        isSecureContext: window.isSecureContext,
+        origin: window.location.origin,
+      });
+      setError(
+        startError.name === "NotAllowedError"
+          ? getMicrophonePermissionError()
+          : startError.message || "Não foi possível iniciar o reconhecimento.",
+      );
     }
   }, []);
 
@@ -142,6 +169,11 @@ export const useSpeech = () => {
     error,
     lastSpeechAt,
     listeningSince,
+    isSupported:
+      typeof window !== "undefined" &&
+      Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+    isSecureContext:
+      typeof window !== "undefined" && window.isSecureContext,
     startListening,
     stopListening,
   };

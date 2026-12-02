@@ -10,8 +10,14 @@ import {
   Copy,
   Check,
   Wifi,
+  Mic,
+  MicOff,
 } from "lucide-react";
 import { useSocket } from "../hooks/useSocket";
+import { useSpeech } from "../hooks/useSpeech";
+
+const createSpeechSourceId = () =>
+  `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 function extractFallbackBlocks(targetScript) {
   if (!targetScript) return [];
@@ -65,7 +71,20 @@ export const SecondScreenModal = ({ isOpen, onClose, script, config = {} }) => {
   const modalContainerRef = useRef(null);
   const scrollContainerRef = useRef(null);
   const lastSyncTimestampRef = useRef(0);
+  const speechSequenceRef = useRef(0);
+  const speechSourceIdRef = useRef(null);
   const { socket, isConnected } = useSocket();
+  const {
+    cleanTranscript,
+    isListening,
+    error: speechError,
+    lastSpeechAt,
+    listeningSince,
+    isSupported: isSpeechSupported,
+    isSecureContext,
+    startListening,
+    stopListening,
+  } = useSpeech();
 
   const defaultSyncData = {
     script,
@@ -83,6 +102,12 @@ export const SecondScreenModal = ({ isOpen, onClose, script, config = {} }) => {
       return defaultSyncData;
     }
   });
+  const syncScriptId =
+    syncData.script?._id ||
+    syncData.script?.id ||
+    script?._id ||
+    script?.id ||
+    "script-demo-123";
 
   const applyIncomingUpdate = useCallback((incoming) => {
     if (!incoming || typeof incoming !== "object") return;
@@ -129,6 +154,13 @@ export const SecondScreenModal = ({ isOpen, onClose, script, config = {} }) => {
       if (event?.scriptId !== "orato_hdmi_sync" || !event.content) return;
       try {
         const parsed = JSON.parse(event.content);
+        if (
+          parsed?.type === "HDMI_SPEECH_STOP" &&
+          parsed.payload?.scriptId === syncScriptId
+        ) {
+          stopListening();
+          return;
+        }
         if (parsed?.type === "HDMI_SYNC_STATE" && parsed.payload) {
           applyIncomingUpdate(parsed.payload);
         }
@@ -147,7 +179,47 @@ export const SecondScreenModal = ({ isOpen, onClose, script, config = {} }) => {
       socket.off("connect", joinAndRequestState);
       socket.off("script:content:updated", handleSocketSync);
     };
-  }, [socket, applyIncomingUpdate]);
+  }, [socket, applyIncomingUpdate, stopListening, syncScriptId]);
+
+  useEffect(() => {
+    if (!isConnected || !speechSourceIdRef.current) return;
+
+    const words = cleanTranscript.split(/\s+/).filter(Boolean);
+    const payload = {
+      scriptId: syncScriptId,
+      sourceId: speechSourceIdRef.current,
+      sequence: speechSequenceRef.current + 1,
+      cleanTranscript: words.slice(-12).join(" "),
+      isListening,
+      error: speechError,
+      speechAgeMs:
+        lastSpeechAt > 0 ? Math.max(0, Date.now() - lastSpeechAt) : null,
+      listeningAgeMs:
+        listeningSince > 0 ? Math.max(0, Date.now() - listeningSince) : null,
+    };
+    speechSequenceRef.current = payload.sequence;
+
+    socket.emit("script:content:change", {
+      scriptId: "orato_hdmi_sync",
+      content: JSON.stringify({ type: "HDMI_SPEECH_STATE", payload }),
+    });
+  }, [
+    cleanTranscript,
+    isConnected,
+    isListening,
+    lastSpeechAt,
+    listeningSince,
+    socket,
+    syncScriptId,
+    speechError,
+  ]);
+
+  const handleStartListening = () => {
+    if (!speechSourceIdRef.current) {
+      speechSourceIdRef.current = createSpeechSourceId();
+    }
+    startListening();
+  };
 
   useEffect(() => {
     if (!import.meta.env.DEV) return undefined;
@@ -341,6 +413,39 @@ export const SecondScreenModal = ({ isOpen, onClose, script, config = {} }) => {
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
+            onClick={isListening ? stopListening : handleStartListening}
+            disabled={!isSpeechSupported}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+              isListening
+                ? "bg-[#10B981]/10 text-[#10B981] border-[#10B981]/40"
+                : "bg-[#181C26] text-fg-secondary border-[#282E3E] hover:text-fg-primary"
+            }`}
+            aria-label={
+              isListening
+                ? "Desativar microfone do dispositivo do estúdio"
+                : "Ativar microfone do dispositivo do estúdio"
+            }
+            aria-pressed={isListening}
+          >
+            {isListening ? (
+              <Mic className="w-3.5 h-3.5" />
+            ) : (
+              <MicOff className="w-3.5 h-3.5" />
+            )}
+            {isListening ? "Microfone ativo" : "Ativar microfone"}
+          </button>
+
+          <span
+            className={`hidden lg:inline text-[11px] ${
+              isConnected ? "text-[#10B981]" : "text-fg-muted"
+            }`}
+            aria-live="polite"
+          >
+            {isConnected ? "Conectado ao operador" : "Sem conexão com o operador"}
+          </span>
+
+          <button
             onClick={() => setIsMirrored(!isMirrored)}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${isMirrored ? "bg-[#EF4444] text-fg-on-accent border-[#EF4444]" : "bg-[#181C26] text-fg-secondary border-[#282E3E]"}`}
           >
@@ -401,6 +506,26 @@ export const SecondScreenModal = ({ isOpen, onClose, script, config = {} }) => {
           </button>
         </div>
       </div>
+
+      {!isSecureContext && (
+        <div
+          role="alert"
+          className="px-6 py-2 bg-[#FACC15]/10 border-b border-[#FACC15]/30 text-sm text-[#FDE68A]"
+        >
+          Esta tela está em um endereço HTTP não seguro. O navegador pode
+          bloquear o microfone; abra a segunda tela por HTTPS. localhost só é
+          seguro no próprio dispositivo.
+        </div>
+      )}
+
+      {speechError && (
+        <div
+          role="alert"
+          className="px-6 py-2 bg-[#EF4444]/10 border-b border-[#EF4444]/30 text-sm text-[#FCA5A5]"
+        >
+          {speechError}
+        </div>
+      )}
 
       {isCastModalOpen && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">

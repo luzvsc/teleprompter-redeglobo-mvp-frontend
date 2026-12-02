@@ -1,16 +1,7 @@
 import { MOCK_PRODUCTS } from './catalogoMock';
+import { API_BASE_URL } from './apiBaseUrl';
 
 export { MOCK_PRODUCTS };
-
-const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  'https://teleprompter-redeglobo-mvp-backend.onrender.com'
-).replace(
-  /localhost|127\.0\.0\.1/,
-  typeof window !== 'undefined' && window.location.hostname
-    ? window.location.hostname
-    : 'localhost',
-);
 
 const PRODUCTS_PATH = import.meta.env.VITE_CATALOGO_PATH || '/api/produtos';
 
@@ -62,7 +53,7 @@ const writeCache = (products) => {
 
 export async function fetchProducts() {
   try {
-    const response = await fetch(`${API_URL}${PRODUCTS_PATH}`);
+    const response = await fetch(`${API_BASE_URL}${PRODUCTS_PATH}`);
 
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);

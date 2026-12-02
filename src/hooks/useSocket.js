@@ -1,16 +1,15 @@
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
+import { API_BASE_URL } from "../services/apiBaseUrl";
 
 const resolveSocketUrl = () => {
-  const rawUrl =
-    import.meta.env.VITE_API_URL ||
-    "https://teleprompter-redeglobo-mvp-backend.onrender.com";
-  if (typeof window === "undefined") return rawUrl;
+  if (!API_BASE_URL) return undefined;
+  if (typeof window === "undefined") return API_BASE_URL;
   const hostname = window.location.hostname;
   if (hostname && hostname !== "localhost" && hostname !== "127.0.0.1") {
-    return rawUrl.replace(/localhost|127\.0\.0\.1/, hostname);
+    return API_BASE_URL.replace(/localhost|127\.0\.0\.1/, hostname);
   }
-  return rawUrl;
+  return API_BASE_URL;
 };
 
 export const socket = io(resolveSocketUrl(), {

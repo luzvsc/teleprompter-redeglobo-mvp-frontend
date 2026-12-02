@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { useSpeech } from "../hooks/useSpeech";
 import { useTeleprompterSync } from "../hooks/useTeleprompterSync";
 import { socket } from "../hooks/useSocket";
 import {
@@ -14,9 +13,10 @@ import {
   MicOff,
   Volume2,
   RotateCcw,
-  Sliders,
   ArrowUp,
   Radio,
+  Minus,
+  Plus,
 } from "lucide-react";
 
 const SILENCE_TIMEOUT_MS = 2000;
@@ -24,6 +24,9 @@ const SILENCE_TIMEOUT_MS = 2000;
 const SPEECH_FRESHNESS_MS = 3000;
 
 const PLAY_GRACE_MS = 1200;
+const MIN_WPM = 80;
+const MAX_WPM = 260;
+const WPM_STEP = 10;
 
 const DEFAULT_LINES = [
   "Senhoras e senhores, sejam bem-vindos à transmissão de lançamento da plataforma ORATO.",
@@ -62,6 +65,7 @@ export default function TeleprompterView({
   onEndPresentation,
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [manualScrollEnabled, setManualScrollEnabled] = useState(false);
   const [wpm, setWpm] = useState(140);
   const [activeBlockIndex, setActiveBlockIndex] = useState(0);
   const [activeWordIndex, setActiveWordIndex] = useState(0);
@@ -77,6 +81,16 @@ export default function TeleprompterView({
     sessionId,
     role: "emitter", 
   });
+  const [remoteSpeech, setRemoteSpeech] = useState({
+    cleanTranscript: "",
+    isListening: false,
+    lastSpeechAt: 0,
+    listeningSince: 0,
+    error: null,
+  });
+  const remoteSpeechSourceRef = useRef(null);
+  const remoteSpeechSequenceRef = useRef(-1);
+  const speechStopTimerRef = useRef(null);
 
   useEffect(() => {
     if (isSocketConnected) {
@@ -93,6 +107,8 @@ export default function TeleprompterView({
   const manualPauseRef = useRef(true);
   const viewportRef = useRef(null);
   const prompterContainerRef = useRef(null);
+  const activeBlockIndexRef = useRef(activeBlockIndex);
+  const activeWordIndexRef = useRef(activeWordIndex);
 
   const isPlayingRef = useRef(false);
   const playbackEpochRef = useRef(0);
@@ -103,15 +119,35 @@ export default function TeleprompterView({
     setIsPlaying(value);
   }, []);
 
+  useEffect(() => {
+    activeBlockIndexRef.current = activeBlockIndex;
+    activeWordIndexRef.current = activeWordIndex;
+  }, [activeBlockIndex, activeWordIndex]);
+
   const {
     cleanTranscript,
     isListening,
     lastSpeechAt,
     listeningSince,
-    startListening,
-    stopListening,
     error,
-  } = useSpeech();
+  } = remoteSpeech;
+
+  useEffect(() => {
+    const handleDisconnect = () => {
+      remoteSpeechSourceRef.current = null;
+      remoteSpeechSequenceRef.current = -1;
+      setRemoteSpeech({
+        cleanTranscript: "",
+        isListening: false,
+        lastSpeechAt: 0,
+        listeningSince: 0,
+        error: null,
+      });
+    };
+
+    socket.on("disconnect", handleDisconnect);
+    return () => socket.off("disconnect", handleDisconnect);
+  }, []);
 
   const blocks = useMemo(() => {
     const scriptBlocks = Array.isArray(script.blocos) ? script.blocos : [];
@@ -185,6 +221,7 @@ export default function TeleprompterView({
 
   useEffect(() => {
     if (
+      manualScrollEnabled ||
       !isPlayingRef.current ||
       !isListening ||
       manualPauseRef.current ||
@@ -219,12 +256,20 @@ export default function TeleprompterView({
     lastSpeechAt,
     listeningSince,
     playStartedAt,
+    manualScrollEnabled,
     improviseState,
     applyPlaying,
   ]);
 
   useEffect(() => {
-    if (!isListening || !cleanTranscript || manualPauseRef.current) return;
+    if (
+      manualScrollEnabled ||
+      !isListening ||
+      !cleanTranscript ||
+      manualPauseRef.current
+    ) {
+      return;
+    }
 
     const speechAge = Date.now() - (lastSpeechAt || 0);
     if (!lastSpeechAt || speechAge > SPEECH_FRESHNESS_MS) return;
@@ -272,22 +317,19 @@ export default function TeleprompterView({
     isListening,
     lastSpeechAt,
     playStartedAt,
+    manualScrollEnabled,
     activeBlockIndex,
     blocks,
     applyPlaying,
   ]);
 
   const startPlayback = () => {
+    if (manualScrollEnabled) return;
     playbackEpochRef.current += 1; 
     manualPauseRef.current = false;
     setPauseReason(null);
     setImproviseState(false);
     setPlayStartedAt(Date.now()); 
-
-    if (!isListening) {
-      startListening();
-    }
-
     applyPlaying(true);
   };
 
@@ -299,6 +341,24 @@ export default function TeleprompterView({
   };
 
   const togglePlayback = () => {
+    if (manualScrollEnabled) {
+      playbackEpochRef.current += 1;
+      if (isPlayingRef.current) {
+        manualPauseRef.current = true;
+        setPauseReason("manual");
+        applyPlaying(false);
+      } else {
+        if (pauseReason === "end") {
+          setActiveBlockIndex(0);
+          setActiveWordIndex(0);
+        }
+        manualPauseRef.current = false;
+        setPauseReason(null);
+        applyPlaying(true);
+      }
+      return;
+    }
+
     if (isPlayingRef.current) {
       pausePlayback();
     } else {
@@ -306,20 +366,54 @@ export default function TeleprompterView({
     }
   };
 
-  const toggleMicrophone = () => {
-    if (isListening) {
-      stopListening();
+  const toggleManualScroll = () => {
+    if (manualScrollEnabled) {
+      playbackEpochRef.current += 1;
+      manualPauseRef.current = true;
+      setPauseReason("manual");
+      applyPlaying(false);
+    } else {
+      playbackEpochRef.current += 1;
+      manualPauseRef.current = false;
+      setPauseReason(null);
       setImproviseState(false);
-
-      if (!manualPauseRef.current) {
-        setPauseReason(null);
-        applyPlaying(true);
-      }
-      return;
+      setPlayStartedAt(Date.now());
+      applyPlaying(true);
     }
-
-    startListening();
+    setManualScrollEnabled(!manualScrollEnabled);
   };
+
+  const changeSpeed = (delta) => {
+    setWpm((previous) =>
+      Math.min(MAX_WPM, Math.max(MIN_WPM, previous + delta)),
+    );
+  };
+
+  useEffect(() => {
+    if (!manualScrollEnabled || !isPlaying) return undefined;
+
+    const intervalMs = 60000 / wpm;
+    const timer = window.setInterval(() => {
+      const currentIndex = activeBlockIndexRef.current;
+      const currentWord = activeWordIndexRef.current;
+      const currentBlock = blocks[currentIndex];
+      if (!currentBlock) return;
+
+      if (currentWord < currentBlock.words.length - 1) {
+        setActiveWordIndex(currentWord + 1);
+      } else if (currentIndex < blocks.length - 1) {
+        setActiveBlockIndex(currentIndex + 1);
+        setActiveWordIndex(0);
+      } else {
+        setActiveWordIndex(currentBlock.words.length);
+        manualPauseRef.current = true;
+        setPauseReason("end");
+        applyPlaying(false);
+      }
+    }, intervalMs);
+
+    return () => window.clearInterval(timer);
+  }, [manualScrollEnabled, isPlaying, wpm, blocks, applyPlaying]);
 
   const toggleFullscreen = async () => {
     try {
@@ -350,27 +444,17 @@ export default function TeleprompterView({
           event.preventDefault();
           togglePlayback();
           break;
-        case "ArrowUp":
-          event.preventDefault();
-          viewportRef.current?.scrollBy({ top: -100, behavior: "smooth" });
-          break;
-        case "ArrowDown":
-          event.preventDefault();
-          viewportRef.current?.scrollBy({ top: 100, behavior: "smooth" });
-          break;
         case "+":
         case "=":
+          if (!manualScrollEnabled) return;
           event.preventDefault();
-          setWpm((previous) => Math.min(260, previous + 10));
+          changeSpeed(WPM_STEP);
           break;
         case "-":
         case "_":
+          if (!manualScrollEnabled) return;
           event.preventDefault();
-          setWpm((previous) => Math.max(80, previous - 10));
-          break;
-        case "m":
-        case "M":
-          toggleMicrophone();
+          changeSpeed(-WPM_STEP);
           break;
         case "f":
         case "F":
@@ -386,39 +470,14 @@ export default function TeleprompterView({
   });
 
   useEffect(() => {
-    if (!isPlaying || isListening) return undefined;
-
-    const intervalMs = Math.max(120, Math.floor(60000 / wpm));
-    const timer = window.setInterval(() => {
-      if (manualPauseRef.current || !isPlayingRef.current) return;
-
-      const currentBlock = blocks[activeBlockIndex];
-      if (!currentBlock) return;
-
-      if (activeWordIndex < currentBlock.words.length - 1) {
-        setActiveWordIndex((previous) => previous + 1);
-      } else if (activeBlockIndex < blocks.length - 1) {
-        setActiveBlockIndex((previous) => previous + 1);
-        setActiveWordIndex(0);
-      } else {
-        applyPlaying(false);
-        setPauseReason("end");
-      }
-    }, intervalMs);
-
-    return () => window.clearInterval(timer);
-  }, [
-    isPlaying,
-    isListening,
-    wpm,
-    activeBlockIndex,
-    activeWordIndex,
-    blocks,
-    applyPlaying,
-  ]);
-
-  useEffect(() => {
-    if (!isListening || !cleanTranscript || manualPauseRef.current) return;
+    if (
+      manualScrollEnabled ||
+      !isListening ||
+      !cleanTranscript ||
+      manualPauseRef.current
+    ) {
+      return;
+    }
 
     const currentBlock = blocks[activeBlockIndex];
     if (!currentBlock) return;
@@ -465,6 +524,7 @@ export default function TeleprompterView({
   }, [
     cleanTranscript,
     isListening,
+    manualScrollEnabled,
     activeBlockIndex,
     activeWordIndex,
     blocks,
@@ -538,9 +598,78 @@ export default function TeleprompterView({
     };
   }, []);
 
-  const changeSpeed = (delta) => {
-    setWpm((previous) => Math.max(80, Math.min(260, previous + delta)));
-  };
+  useEffect(() => {
+    const handleSpeechSync = (event) => {
+      if (event?.scriptId !== "orato_hdmi_sync" || !event.content) return;
+
+      try {
+        const message = JSON.parse(event.content);
+        if (message?.type !== "HDMI_SPEECH_STATE") return;
+
+        const payload = message.payload;
+        if (
+          payload?.scriptId !== scriptId ||
+          typeof payload.sourceId !== "string" ||
+          !Number.isInteger(payload.sequence)
+        ) {
+          return;
+        }
+
+        if (remoteSpeechSourceRef.current !== payload.sourceId) {
+          remoteSpeechSourceRef.current = payload.sourceId;
+          remoteSpeechSequenceRef.current = -1;
+        }
+        if (payload.sequence <= remoteSpeechSequenceRef.current) return;
+
+        remoteSpeechSequenceRef.current = payload.sequence;
+
+        const now = Date.now();
+        const speechAgeMs =
+          Number.isFinite(payload.speechAgeMs) && payload.speechAgeMs >= 0
+            ? payload.speechAgeMs
+            : null;
+        const listeningAgeMs =
+          Number.isFinite(payload.listeningAgeMs) && payload.listeningAgeMs >= 0
+            ? payload.listeningAgeMs
+            : null;
+
+        setRemoteSpeech({
+          cleanTranscript:
+            typeof payload.cleanTranscript === "string"
+              ? payload.cleanTranscript
+              : "",
+          isListening: payload.isListening === true,
+          error: typeof payload.error === "string" ? payload.error : null,
+          lastSpeechAt: speechAgeMs === null ? 0 : now - speechAgeMs,
+          listeningSince:
+            payload.isListening === true && listeningAgeMs !== null
+              ? now - listeningAgeMs
+              : 0,
+        });
+      } catch (error) {
+        console.warn("Não foi possível processar a transcrição remota:", error);
+      }
+    };
+
+    socket.on("script:content:updated", handleSpeechSync);
+    return () => socket.off("script:content:updated", handleSpeechSync);
+  }, [scriptId]);
+
+  useEffect(() => {
+    window.clearTimeout(speechStopTimerRef.current);
+    return () => {
+      speechStopTimerRef.current = window.setTimeout(() => {
+        if (!socket.connected) return;
+        socket.emit("script:content:change", {
+          scriptId: "orato_hdmi_sync",
+          content: JSON.stringify({
+            type: "HDMI_SPEECH_STOP",
+            payload: { scriptId },
+          }),
+        });
+      }, 100);
+    };
+  }, [scriptId]);
 
   const restartScript = () => {
     playbackEpochRef.current += 1;
@@ -557,20 +686,33 @@ export default function TeleprompterView({
     (total, block) => total + block.words.length,
     0,
   );
-
-  const statusLabel = improviseState
+  const statusLabel = manualScrollEnabled
+    ? isPlaying
+      ? "Rolagem manual"
+      : pauseReason === "end"
+        ? "Fim do roteiro"
+        : "Rolagem pausada"
+    : improviseState
     ? "Improviso detectado"
     : isPlaying && isListening && !lastSpeechAt
       ? "Aguardando fala"
       : isPlaying && isListening && lastSpeechAt && !pauseReason
         ? "Sincronizado"
         : isPlaying && !isListening
-          ? "Rolagem por cadência"
+          ? isSocketConnected
+            ? "Aguardando microfone do estúdio"
+            : "Sem conexão com o estúdio"
           : !pauseReason
             ? "Pronto para iniciar"
             : "Pausado";
 
-  const statusDescription = improviseState
+  const statusDescription = manualScrollEnabled
+    ? isPlaying
+      ? `(${wpm} palavras por minuto)`
+      : pauseReason === "end"
+        ? "(Reinicie o roteiro para continuar)"
+        : "(Ative a rolagem manual para continuar)"
+    : improviseState
     ? "(Aguardando retorno ao roteiro)"
     : pauseReason === "silence"
       ? "(Aguardando a fala; retomada automática)"
@@ -582,8 +724,12 @@ export default function TeleprompterView({
             ? "(Fale para iniciar o acompanhamento)"
             : statusLabel === "Pronto para iniciar"
               ? "(Pressione Play para iniciar)"
+                : statusLabel === "Aguardando microfone do estúdio"
+                  ? "(Ative o microfone na segunda tela)"
+                  : statusLabel === "Sem conexão com o estúdio"
+                    ? "(Verifique a conexão com a segunda tela)"
               : isPlaying
-                ? "(Microfone desligado; avanço por cadência)"
+                  ? "(Aguardando reconhecimento de fala)"
                 : "(Retome pelo botão)";
 
   return (
@@ -654,13 +800,23 @@ export default function TeleprompterView({
           <button
             onClick={togglePlayback}
             title={
-              isPlaying
-                ? "Pausar a rolagem"
-                : "Iniciar a rolagem e ativar a IA de reconhecimento de voz"
+              manualScrollEnabled
+                ? isPlaying
+                  ? "Pausar a rolagem manual"
+                  : "Retomar a rolagem manual"
+                : isPlaying
+                  ? "Pausar o acompanhamento por voz"
+                  : "Iniciar o acompanhamento; o texto só avança com a fala"
             }
-            aria-label={isPlaying ? "Pausar rolagem" : "Iniciar rolagem"}
+            aria-label={
+              isPlaying
+                ? "Pausar rolagem"
+                : manualScrollEnabled
+                  ? "Retomar rolagem manual"
+                  : "Iniciar rolagem"
+            }
             aria-pressed={isPlaying}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 ${
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${
               isPlaying
                 ? "bg-[#1F2432] text-fg-primary hover:bg-[#282E3E] border border-[#2D3546]"
                 : "bg-[#FACC15] text-fg-on-accent hover:bg-[#EAB308]"
@@ -703,27 +859,31 @@ export default function TeleprompterView({
       <div className="relative flex flex-col bg-reader rounded-3xl overflow-hidden shadow-2xl border border-[#282E3E] min-h-[580px] h-[670px]">
         <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-6 py-2.5 bg-[#12151D]/90 backdrop-blur-xl border-b border-[#282E3E] select-none">
           <div className="flex items-center gap-3">
-            <button
-              onClick={toggleMicrophone}
-              className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-xl font-bold transition-all border ${
+            <span
+              className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-xl font-bold border ${
                 isListening
-                  ? "bg-[#EF4444]/20 border-[#EF4444] text-fg-accent"
-                  : "bg-[#181C26] border-[#2D3546] text-fg-secondary hover:text-fg-primary"
+                  ? "bg-[#10B981]/10 border-[#10B981]/40 text-[#10B981]"
+                  : "bg-[#181C26] border-[#2D3546] text-fg-secondary"
               }`}
-              title="Ativar/Desativar microfone da IA"
+              title="Reconhecimento de fala no dispositivo do estúdio"
+              aria-live="polite"
             >
               {isListening ? (
                 <>
-                  <Mic className="w-3.5 h-3.5 text-fg-accent" />
-                  <span>IA conectada</span>
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>Áudio do estúdio</span>
                 </>
               ) : (
                 <>
                   <MicOff className="w-3.5 h-3.5 text-fg-muted" />
-                  <span>IA desligada</span>
+                  <span>
+                    {isSocketConnected
+                      ? "Aguardando microfone do estúdio"
+                      : "Sem conexão com o estúdio"}
+                  </span>
                 </>
               )}
-            </button>
+            </span>
 
             <span className="text-fg-muted">|</span>
 
@@ -745,7 +905,7 @@ export default function TeleprompterView({
 
         <div
           ref={viewportRef}
-          className="relative flex-1 overflow-y-auto px-6 sm:px-16 md:px-24 py-40 select-none scroll-smooth bg-reader"
+          className="relative flex-1 overflow-hidden px-6 sm:px-16 md:px-24 py-40 select-none scroll-smooth bg-reader"
         >
           <div
             className="flex flex-col gap-10 max-w-3xl mx-auto"
@@ -771,13 +931,7 @@ export default function TeleprompterView({
                 <div
                   key={block.id}
                   id={`prompter-block-${index}`}
-                  onClick={() => {
-                    setActiveBlockIndex(index);
-                    setActiveWordIndex(0);
-                    setPauseReason(null);
-                    setImproviseState(false);
-                  }}
-                  className={`transition-all duration-500 cursor-pointer ${
+                  className={`transition-all duration-500 ${
                     isActive
                       ? "relative p-6 sm:p-8 rounded-3xl bg-[#151821]/95 border border-[#2D3546] shadow-2xl scale-[1.02]"
                       : isPast
@@ -850,58 +1004,75 @@ export default function TeleprompterView({
         </div>
 
         <div className="relative z-20 grid grid-cols-1 sm:grid-cols-3 items-center justify-items-center px-6 py-3 bg-[#12151D]/95 backdrop-blur-xl border-t border-[#282E3E] gap-3">
-          <div className="flex items-center gap-3 bg-[#181C26] px-4 py-1.5 rounded-2xl border border-[#282E3E] sm:col-start-2 sm:justify-self-center">
-            <span className="text-label text-fg-secondary   flex items-center gap-1.5 font-bold">
-              <Sliders className="w-3.5 h-3.5 text-fg-accent" /> Cadência
+          <div className="flex items-center gap-3 bg-[#181C26] px-4 py-1.5 rounded-2xl border border-[#282E3E] sm:justify-self-start">
+            <span className="text-xs font-semibold text-fg-secondary">
+              Modo de avanço
             </span>
+            <button
+              type="button"
+              onClick={toggleManualScroll}
+              aria-pressed={manualScrollEnabled}
+              className={`px-3 py-1 rounded-lg border text-xs font-bold transition-colors ${
+                manualScrollEnabled
+                  ? "bg-[#FACC15] border-[#FACC15] text-fg-on-accent"
+                  : "bg-[#1F2432] border-[#2D3546] text-fg-secondary hover:text-fg-primary"
+              }`}
+            >
+              {manualScrollEnabled
+                ? "Parar rolagem manual"
+                : "Iniciar rolagem manual"}
+            </button>
+          </div>
 
-            <div className="flex items-center gap-1">
+          {manualScrollEnabled ? (
+            <div className="flex items-center gap-2">
               <button
-                onClick={() => changeSpeed(-10)}
-                className="w-6 h-6 flex items-center justify-center rounded-lg bg-[#1F2432] text-fg-primary text-xs font-bold hover:bg-[#282E3E] border border-[#2D3546]"
+                type="button"
+                onClick={() => changeSpeed(-WPM_STEP)}
+                disabled={wpm <= MIN_WPM}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1F2432] border border-[#2D3546] text-fg-primary text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="Diminuir velocidade"
+                title="Diminuir velocidade"
               >
-                -
+                <Minus className="w-3.5 h-3.5" />
               </button>
-              <span className="font-mono text-xs text-fg-accent-warm px-2 font-bold min-w-[70px] text-center tabular-nums">
+              <span
+                className="font-mono text-xs text-fg-accent-warm tabular-nums min-w-[72px] text-center"
+                aria-live="polite"
+              >
                 {wpm} WPM
               </span>
               <button
-                onClick={() => changeSpeed(10)}
-                className="w-6 h-6 flex items-center justify-center rounded-lg bg-[#1F2432] text-fg-primary text-xs font-bold hover:bg-[#282E3E] border border-[#2D3546]"
+                type="button"
+                onClick={() => changeSpeed(WPM_STEP)}
+                disabled={wpm >= MAX_WPM}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1F2432] border border-[#2D3546] text-fg-primary text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="Aumentar velocidade"
+                title="Aumentar velocidade"
               >
-                +
+                <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
-          </div>
+          ) : (
+            <span className="text-xs text-fg-secondary text-center">
+              O texto aguarda a fala para avançar.
+            </span>
+          )}
+
+          <span className="text-xs text-fg-muted sm:justify-self-end">
+            {manualScrollEnabled
+              ? "Use + / − para ajustar a velocidade"
+              : "Acompanhamento por voz"}
+          </span>
         </div>
       </div>
 
       {error && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#07080B]/90 backdrop-blur-md px-6 animate-in fade-in duration-200">
-          <div className="bg-[#12151D] border border-[#EF4444] shadow-[0_0_40px_rgba(239,68,68,0.2)] rounded-3xl p-8 max-w-lg w-full flex flex-col items-center text-center">
-            <div className="w-16 h-16 rounded-2xl bg-[#EF4444]/10 border border-[#EF4444]/30 flex items-center justify-center mb-6">
-              <MicOff className="w-8 h-8 text-[#EF4444]" />
-            </div>
-
-            <h2 className="text-2xl font-bold text-[#F8FAFC] tracking-tight mb-3">
-              Microfone Inoperante
-            </h2>
-
-            <p className="text-sm text-[#94A3B8] leading-relaxed mb-8">
-              {error}
-              <br />
-              <br />O reconhecimento de voz da IA não pode continuar. Verifique
-              as configurações de segurança do navegador (ícone de cadeado na
-              barra de endereços) e os cabos do estúdio.
-            </p>
-
-            <button
-              onClick={() => window.location.reload()}
-              className="w-full py-3.5 rounded-xl bg-[#EF4444] text-[#FFFFFF] font-bold shadow-lg shadow-[#EF4444]/20 hover:bg-[#DC2626] transition-colors active:scale-95"
-            >
-              Tentar Novamente (Recarregar)
-            </button>
-          </div>
+        <div
+          role="alert"
+          className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-2 text-sm text-[#FCA5A5]"
+        >
+          Reconhecimento no dispositivo do estúdio: {error}
         </div>
       )}
     </div>

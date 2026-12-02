@@ -1,14 +1,4 @@
-const API_BASE_URL = (
-  (
-    import.meta.env.VITE_API_URL ||
-    "https://teleprompter-redeglobo-mvp-backend.onrender.com"
-  ).replace(
-    /localhost|127\.0\.0\.1/,
-    typeof window !== "undefined" && window.location.hostname
-      ? window.location.hostname
-      : "localhost",
-  )
-).replace(/\/$/, "");
+import { API_BASE_URL } from "./apiBaseUrl";
 
 export async function fetchProdutos() {
   try {

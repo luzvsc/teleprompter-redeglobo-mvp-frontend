@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, Database, Mic, MicOff, Server, Zap } from "lucide-react";
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL ||
-  "https://teleprompter-redeglobo-mvp-backend.onrender.com"
-).replace(/\/$/, "");
+import { API_BASE_URL } from "../services/apiBaseUrl";
 const CONNECTION_CHECK_INTERVAL = 2000;
 const CONNECTION_REQUEST_TIMEOUT = 5000;
 const AUDIO_LEVEL_UPDATE_INTERVAL = 50;
@@ -24,17 +20,23 @@ const connectionLabels = {
   unavailable: "Não disponível",
 };
 
-const getMicrophoneError = (error) => {
+const getMicrophoneError = (error, { isSecureContext, permissionState }) => {
+  const errorName = error?.name || "Erro desconhecido";
+  const errorMessage = error?.message
+    ? ` Detalhe do navegador: ${error.message}.`
+    : "";
+  const diagnostics = ` Contexto seguro: ${isSecureContext ? "sim" : "não"}. Estado de permissão reportado: ${permissionState}.`;
+
   if (error.name === "NotAllowedError" || error.name === "SecurityError") {
-    return "Permissão para acessar o microfone negada.";
+    return `A captura de microfone foi recusada (${errorName}).${errorMessage}${diagnostics}`;
   }
   if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
-    return "Nenhum microfone foi encontrado.";
+    return `Nenhum microfone foi encontrado (${errorName}).${errorMessage}${diagnostics}`;
   }
   if (error.name === "NotReadableError" || error.name === "TrackStartError") {
-    return "O microfone está ocupado por outro aplicativo.";
+    return `O microfone não pôde ser iniciado (${errorName}).${errorMessage}${diagnostics}`;
   }
-  return error.message || "Não foi possível acessar o microfone.";
+  return `${errorName}.${errorMessage}${diagnostics}`;
 };
 
 const StatusCard = ({ title, status, description, icon: Icon }) => (
@@ -302,7 +304,18 @@ export const AiMonitoringView = () => {
         });
       }
       if (isComponentActiveRef.current) {
-        setMicrophoneError(getMicrophoneError(error));
+        console.error("Falha ao capturar áudio do microfone:", {
+          name: error?.name,
+          message: error?.message,
+          isSecureContext: window.isSecureContext,
+          permissionState: microphonePermissionRef.current,
+        });
+        setMicrophoneError(
+          getMicrophoneError(error, {
+            isSecureContext: window.isSecureContext,
+            permissionState: microphonePermissionRef.current,
+          }),
+        );
         setMicrophoneDeviceStatus("disconnected");
         setMicrophoneDeviceName("");
         setIsCapturingAudio(false);

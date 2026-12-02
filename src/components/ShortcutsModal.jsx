@@ -4,10 +4,8 @@ export const ShortcutsModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const shortcuts = [
-    { key: 'Espaço', action: 'Play / Pause', description: 'Alterna entre pausar e retomar a rolagem do teleprompter' },
-    { key: '↑ / ↓', action: 'Ajuste Manual', description: 'Move o texto suavemente para cima ou para baixo' },
-    { key: '+ / -', action: 'Velocidade WPM', description: 'Acelera ou reduz a cadência de palavras por minuto' },
-    { key: 'M', action: 'Microfone STT', description: 'Ativa ou silencia a captura contínua de voz' },
+    { key: 'Espaço', action: 'Play / Pause', description: 'Arma ou pausa o acompanhamento por voz; o texto só avança com fala reconhecida' },
+    { key: '+ / -', action: 'Velocidade Manual', description: 'Aumenta ou reduz a velocidade da rolagem manual em 10 WPM' },
     { key: 'F', action: 'Tela Cheia', description: 'Entra ou sai do modo imersivo de apresentação' },
     { key: '2', action: '2ª Tela Prompter', description: 'Abre a interface espelhada para saída HDMI de palco' },
     // [UX] Atalhos "E" (Editor) e "R" (Lista de Roteiros) removidos daqui

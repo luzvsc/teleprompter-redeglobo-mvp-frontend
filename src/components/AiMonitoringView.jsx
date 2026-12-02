@@ -20,23 +20,17 @@ const connectionLabels = {
   unavailable: "Não disponível",
 };
 
-const getMicrophoneError = (error, { isSecureContext, permissionState }) => {
-  const errorName = error?.name || "Erro desconhecido";
-  const errorMessage = error?.message
-    ? ` Detalhe do navegador: ${error.message}.`
-    : "";
-  const diagnostics = ` Contexto seguro: ${isSecureContext ? "sim" : "não"}. Estado de permissão reportado: ${permissionState}.`;
-
+const getMicrophoneError = (error) => {
   if (error.name === "NotAllowedError" || error.name === "SecurityError") {
-    return `A captura de microfone foi recusada (${errorName}).${errorMessage}${diagnostics}`;
+    return "Permissão para acessar o microfone negada.";
   }
   if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
-    return `Nenhum microfone foi encontrado (${errorName}).${errorMessage}${diagnostics}`;
+    return "Nenhum microfone foi encontrado.";
   }
   if (error.name === "NotReadableError" || error.name === "TrackStartError") {
-    return `O microfone não pôde ser iniciado (${errorName}).${errorMessage}${diagnostics}`;
+    return "O microfone está ocupado por outro aplicativo.";
   }
-  return `${errorName}.${errorMessage}${diagnostics}`;
+  return error.message || "Não foi possível acessar o microfone.";
 };
 
 const StatusCard = ({ title, status, description, icon: Icon }) => (
@@ -304,18 +298,7 @@ export const AiMonitoringView = () => {
         });
       }
       if (isComponentActiveRef.current) {
-        console.error("Falha ao capturar áudio do microfone:", {
-          name: error?.name,
-          message: error?.message,
-          isSecureContext: window.isSecureContext,
-          permissionState: microphonePermissionRef.current,
-        });
-        setMicrophoneError(
-          getMicrophoneError(error, {
-            isSecureContext: window.isSecureContext,
-            permissionState: microphonePermissionRef.current,
-          }),
-        );
+        setMicrophoneError(getMicrophoneError(error));
         setMicrophoneDeviceStatus("disconnected");
         setMicrophoneDeviceName("");
         setIsCapturingAudio(false);

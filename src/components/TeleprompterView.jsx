@@ -79,7 +79,7 @@ export default function TeleprompterView({
   const { isConnected: isSocketConnected, sendCommand } = useTeleprompterSync({
     scriptId,
     sessionId,
-    role: "emitter", 
+    role: "emitter",
   });
   const [remoteSpeech, setRemoteSpeech] = useState({
     cleanTranscript: "",
@@ -325,16 +325,16 @@ export default function TeleprompterView({
 
   const startPlayback = () => {
     if (manualScrollEnabled) return;
-    playbackEpochRef.current += 1; 
+    playbackEpochRef.current += 1;
     manualPauseRef.current = false;
     setPauseReason(null);
     setImproviseState(false);
-    setPlayStartedAt(Date.now()); 
+    setPlayStartedAt(Date.now());
     applyPlaying(true);
   };
 
   const pausePlayback = () => {
-    playbackEpochRef.current += 1; 
+    playbackEpochRef.current += 1;
     manualPauseRef.current = true;
     setPauseReason("manual");
     applyPlaying(false);
@@ -895,14 +895,6 @@ export default function TeleprompterView({
             </div>
           </div>
         </div>
-
-        <div className="absolute top-1/2 left-0 right-0 -translate-y-1/2 pointer-events-none z-20 flex items-center px-6">
-          <div className="h-[2px] w-full bg-[#FACC15]/40 rounded-full shadow-[0_0_12px_rgba(250,204,21,0.5)]" />
-          <span className="ml-3 px-3 py-1 rounded-xl bg-[#151821] border border-[#FACC15]/40 font-mono text-label text-fg-accent-warm font-medium whitespace-nowrap shadow-xl">
-            Linha-Guia dos Olhos · Ponto Focal
-          </span>
-        </div>
-
         <div
           ref={viewportRef}
           className="relative flex-1 overflow-hidden px-6 sm:px-16 md:px-24 py-40 select-none scroll-smooth bg-reader"
@@ -972,7 +964,7 @@ export default function TeleprompterView({
                       <>
                         {spokenWords.length > 0 && (
                           <span className="text-fg-secondary">
-                            {spokenWords.join(" ")} {" "}
+                            {spokenWords.join(" ")}{" "}
                           </span>
                         )}
                         {currentWord && (

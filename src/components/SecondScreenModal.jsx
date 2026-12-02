@@ -25,7 +25,7 @@ function extractFallbackBlocks(targetScript) {
   if (Array.isArray(targetScript.blocos) && targetScript.blocos.length > 0) {
     return targetScript.blocos
       .map((bloco, index) => {
-        const cleanText = (bloco.conteudo || "")
+        const cleanText = (bloco.lauda || bloco.conteudo || "")
           .replace(/<[^>]+>/g, " ")
           .replace(/&nbsp;/gi, " ")
           .replace(/\s+/g, " ")
@@ -61,12 +61,7 @@ function extractFallbackBlocks(targetScript) {
     }));
 }
 
-export const SecondScreenModal = ({
-  isOpen,
-  onClose,
-  script,
-  config = {},
-}) => {
+export const SecondScreenModal = ({ isOpen, onClose, script, config = {} }) => {
   const [isMirrored, setIsMirrored] = useState(Boolean(config.mirrorMode));
   const [fontSize, setFontSize] = useState(config.fontSize || 48);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -295,28 +290,41 @@ export const SecondScreenModal = ({
     });
   }, [syncData.activeBlockIndex, syncData.activeWordIndex, displayBlocks]);
 
-  const computerUrl = useMemo(() => {
+  const baseAppUrl = useMemo(() => {
     if (typeof window === "undefined") return "";
-    const port = window.location.port ? `:${window.location.port}` : "";
-    const isLocal =
+    // Permite sobrescrever via .env se quiser, senão usa a URL atual (ex: https://user.github.io/repo/)
+    const configuredPublicUrl = import.meta.env.VITE_PUBLIC_URL;
+    if (configuredPublicUrl) {
+      return configuredPublicUrl.replace(/\/$/, "");
+    }
+    const cleanPath = window.location.pathname.replace(/\/$/, "");
+    return `${window.location.origin}${cleanPath}`;
+  }, []);
+
+  const isLocalEnvironment = useMemo(() => {
+    if (typeof window === "undefined") return false;
+    return (
       window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1" ||
-      Boolean(lanIp);
-    const host = isLocal ? "localhost" : window.location.hostname;
-    return `${window.location.protocol}//${host}${port}${window.location.pathname}#segunda-tela`;
-  }, [lanIp]);
+      window.location.hostname === "127.0.0.1"
+    );
+  }, []);
+
+  const computerUrl = useMemo(() => {
+    if (!baseAppUrl) return "";
+    return `${baseAppUrl}/#segunda-tela`;
+  }, [baseAppUrl]);
 
   const mobileUrl = useMemo(() => {
     if (typeof window === "undefined") return "";
-    const port = window.location.port ? `:${window.location.port}` : "";
-    const host =
-      lanIp &&
-      (window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1")
-        ? lanIp
-        : window.location.hostname;
-    return `${window.location.protocol}//${host}${port}${window.location.pathname}#segunda-tela`;
-  }, [lanIp]);
+    // Se estiver rodando localmente e o plugin Vite detectou o IP da rede Wi-Fi, usa o IP LAN para o celular
+    if (isLocalEnvironment && lanIp) {
+      const port = window.location.port ? `:${window.location.port}` : "";
+      const cleanPath = window.location.pathname.replace(/\/$/, "");
+      return `${window.location.protocol}//${lanIp}${port}${cleanPath}/#segunda-tela`;
+    }
+    // Em produção (GitHub Pages / Vercel / Render), usa a própria URL deployada
+    return `${baseAppUrl}/#segunda-tela`;
+  }, [isLocalEnvironment, lanIp, baseAppUrl]);
 
   const handleCopyUrl = async (url, targetKey) => {
     if (!url) return;
@@ -344,7 +352,7 @@ export const SecondScreenModal = ({
       script?.id ||
       "";
     window.open(
-      `${window.location.origin}/#hdmi-${currentScriptId}`,
+      `${baseAppUrl}/#hdmi-${currentScriptId}`,
       "ORATO_PROMPTER_HDMI",
       "width=1280,height=720",
     );

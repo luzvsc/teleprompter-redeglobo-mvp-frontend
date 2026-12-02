@@ -254,7 +254,7 @@ teleprompter-redeglobo-mvp-frontend/
 ## 🛠 Instalação e Execução
 
 ### Pré-requisitos
-- **Node.js**: v18.0.0 ou superior (recomendado v20+)
+- **Node.js**: v20.19+ ou v22.12+
 - **NPM**: v9.0.0 ou superior
 - **Navegador compatível**: Google Chrome ou Microsoft Edge (para suporte completo à Web Speech API nativa)
 
@@ -268,7 +268,7 @@ teleprompter-redeglobo-mvp-frontend/
 
 2. **Instalar as dependências:**
    ```bash
-   npm install
+   npm ci
    ```
 
 3. **Iniciar o servidor de desenvolvimento:**
@@ -292,16 +292,30 @@ teleprompter-redeglobo-mvp-frontend/
    npm run preview
    ```
 
+### Deploy automático no GitHub Pages
+
+O workflow `.github/workflows/deploy-pages.yml` valida pull requests para `main`
+com lint e build. Após o merge em `main`, publica o conteúdo de `dist` no Pages.
+
+Na configuração do repositório, selecione **Settings → Pages → Build and
+deployment → Source: GitHub Actions**. O Vite usa `base: "./"` para servir os
+assets no endereço de projeto do GitHub Pages. Também é possível executar o
+workflow manualmente pela aba **Actions**.
+
 ---
 
 ## ⚙️ Variáveis de Ambiente
 
-Crie um arquivo `.env` na raiz do projeto para configurar a URL do backend:
+Opcionalmente, configure uma URL de backend em `.env`:
 
 ```env
-# URL base do servidor REST e WebSocket de Teleprompter
-VITE_API_URL=http://localhost:3000
+# Opcional: sobrescreva a URL padrão do backend
+# VITE_API_URL=https://seu-backend.example.com
 ```
+
+Em desenvolvimento, deixe `VITE_API_URL` sem definir para usar o proxy do Vite
+para o backend local em `http://localhost:3000`. O build de produção usa o
+backend hospedado configurado no frontend.
 
 > **Nota de Resiliência:** Caso o backend não esteja ativo, o sistema utilizará automaticamente a camada de armazenamento local (`localStorage`), garantindo que a redação e a apresentação funcionem de forma 100% autônoma offline.
 
